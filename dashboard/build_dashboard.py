@@ -968,6 +968,8 @@ def main():
     ap.add_argument('--outdir', default='dashboard', help='Куда сохранять html')
     ap.add_argument('--variants', default='a,b,c,d,e', help='Какие варианты строить: a,b,c,d,e')
     ap.add_argument('--shop', default='75', help='Номер магазина для вывода (по умолчанию 75)')
+    ap.add_argument('--date', default=None,
+                    help='Дата данных файла дня, если её нет в имени файла, напр. 09.12.2026')
     a = ap.parse_args()
 
     daily = a.daily
@@ -977,7 +979,13 @@ def main():
             sys.exit('Не найден файл выгрузки в корне репозитория («Вся страна АХ *.xlsx» или «Данные из АХ *.xlsx»)')
         print('Автовыбор файла дня:', daily)
 
-    cur_date = parse_daily_date(daily)
+    if a.date:
+        m = re.match(r'(\d{2})[.\-/](\d{2})[.\-/](\d{4})', a.date.strip())
+        if not m:
+            sys.exit(f'--date: не понял формат даты: {a.date!r} (нужно ДД.ММ.ГГГГ)')
+        cur_date = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+    else:
+        cur_date = parse_daily_date(daily)
     cur_lab = cur_date.strftime('%d.%m.%Y')
     prev_lab = (cur_date - timedelta(days=1)).strftime('%d.%m.%Y')
 
