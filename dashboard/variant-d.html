@@ -80,7 +80,7 @@ table.sum tr.hi td{background:#eef7e2;font-size:15.5px}
 table.sum tr.hi td.n{font-size:16.5px;color:#1d4a12}
 .d-good{color:#128a3d}.d-bad{color:#c22e1f}.d-flat{color:#66756b;font-weight:600}
 td.d.d-good{background:#e6f7ec!important}td.d.d-bad{background:#fde9e6!important}
-table.dept{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums;table-layout:fixed}
+table.dept{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;table-layout:fixed}
 table.dept th{background:#2c5a1e;color:#fff;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:6px 6px;text-align:center;line-height:1.25}
 table.dept th.l{text-align:left}
 table.dept td{padding:4px 6px;border-bottom:1px solid #e3e9d8;text-align:center;vertical-align:middle}
@@ -133,11 +133,10 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
     <section class="panel-x"><h3>Динамика по отделам <span class="h3-note">зелёный = лучше · красный = хуже</span></h3>
       <div style="padding:6px 8px 8px;overflow:auto"><table class="dept">
 <thead><tr>
-<th class="l">Отд</th><th>Имеют К-адрес, %</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI 07.12→08.12</th><th>Статус</th>
+<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI 07.12→08.12</th><th>Статус</th>
 </tr></thead>
 <tbody><tr class="st-ok">
 <td class="lft otd">1</td>
-<td class="cell-ok c-big">99,3<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-warn"><b>9</b>&nbsp;<span class="c-sub d-bad">(+3)</span></td>
 <td class="cell-good"><b>3</b>&nbsp;<span class="c-sub d-good">(−2)</span></td>
 <td class="cell-good"><b>4 311</b>&nbsp;<span class="c-sub d-good">(−522)</span></td>
@@ -145,7 +144,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-warn">
 <td class="lft otd">2</td>
-<td class="cell-warn c-big">96,6<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-bad"><b>42</b>&nbsp;<span class="c-sub d-bad">(+12)</span></td>
 <td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
 <td class="cell-warn"><b>4 530</b>&nbsp;<span class="c-sub d-bad">(+25)</span></td>
@@ -153,7 +151,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-warn">вним.</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">3</td>
-<td class="cell-ok c-big">98,5<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>44</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
 <td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−4)</span></td>
 <td class="cell-warn"><b>1 036</b>&nbsp;<span class="c-sub d-bad">(+145)</span></td>
@@ -161,7 +158,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">4</td>
-<td class="cell-ok c-big">99,4<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>27</b>&nbsp;<span class="c-sub d-good">(−5)</span></td>
 <td class=""><b>3</b>&nbsp;<span class="c-sub d-flat">(0)</span></td>
 <td class="cell-bad"><b>6 684</b>&nbsp;<span class="c-sub d-bad">(+1 708)</span></td>
@@ -169,7 +165,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">5</td>
-<td class="cell-ok c-big">99,9<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>2</b>&nbsp;<span class="c-sub d-good">(−8)</span></td>
 <td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
 <td class="cell-good"><b>2 548</b>&nbsp;<span class="c-sub d-good">(−1 056)</span></td>
@@ -177,7 +172,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-crit">
 <td class="lft otd">6</td>
-<td class="cell-crit c-big">89,3<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-bad"><b>57</b>&nbsp;<span class="c-sub d-bad">(+6)</span></td>
 <td class="cell-warn"><b>2</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
 <td class="cell-warn"><b>1 683</b>&nbsp;<span class="c-sub d-bad">(+275)</span></td>
@@ -185,7 +179,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-crit">крит.</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">7</td>
-<td class="cell-ok c-big">98,3<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>42</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
 <td class="cell-warn"><b>2</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
 <td class="cell-good"><b>131</b>&nbsp;<span class="c-sub d-good">(−18)</span></td>
@@ -193,7 +186,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">8</td>
-<td class="cell-ok c-big">100,0<span class="c-sub">&nbsp;%</span></td>
 <td class=""><b>1</b>&nbsp;<span class="c-sub d-flat">(0)</span></td>
 <td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
 <td class="cell-good"><b>1 715</b>&nbsp;<span class="c-sub d-good">(−101)</span></td>
@@ -201,7 +193,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-warn">
 <td class="lft otd">9</td>
-<td class="cell-ok c-big">99,8<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-bad"><b>10</b>&nbsp;<span class="c-sub d-bad">(+6)</span></td>
 <td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
 <td class="cell-bad"><b>3 756</b>&nbsp;<span class="c-sub d-bad">(+1 795)</span></td>
@@ -209,7 +200,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-warn">вним.</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">10</td>
-<td class="cell-ok c-big">99,7<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>15</b>&nbsp;<span class="c-sub d-good">(−2)</span></td>
 <td class="cell-good"><b>2</b>&nbsp;<span class="c-sub d-good">(−2)</span></td>
 <td class="cell-good"><b>2 841</b>&nbsp;<span class="c-sub d-good">(−484)</span></td>
@@ -217,7 +207,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">11</td>
-<td class="cell-ok c-big">100,0<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
 <td class="cell-good"><b>1</b>&nbsp;<span class="c-sub d-good">(−6)</span></td>
 <td class="cell-good"><b>107</b>&nbsp;<span class="c-sub d-good">(−127)</span></td>
@@ -225,7 +214,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">12</td>
-<td class="cell-ok c-big">100,0<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
 <td class=""><b>0</b>&nbsp;<span class="c-sub d-flat">(0)</span></td>
 <td class="cell-warn"><b>1 665</b>&nbsp;<span class="c-sub d-bad">(+618)</span></td>
@@ -233,7 +221,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">13</td>
-<td class="cell-ok c-big">99,4<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>13</b>&nbsp;<span class="c-sub d-good">(−6)</span></td>
 <td class="cell-good"><b>1</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
 <td class="cell-good"><b>548</b>&nbsp;<span class="c-sub d-good">(−301)</span></td>
@@ -241,7 +228,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-crit">
 <td class="lft otd">14</td>
-<td class="cell-crit c-big">54,9<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-good"><b>307</b>&nbsp;<span class="c-sub d-good">(−2)</span></td>
 <td class=""><b>1</b>&nbsp;<span class="c-sub d-flat">(0)</span></td>
 <td class="cell-good"><b>5 775</b>&nbsp;<span class="c-sub d-good">(−51)</span></td>
@@ -249,7 +235,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-crit">крит.</span></td>
 </tr><tr class="st-crit">
 <td class="lft otd">15</td>
-<td class="cell-crit c-big">86,9<span class="c-sub">&nbsp;%</span></td>
 <td class="cell-bad"><b>94</b>&nbsp;<span class="c-sub d-bad">(+7)</span></td>
 <td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
 <td class="cell-warn"><b>1 134</b>&nbsp;<span class="c-sub d-bad">(+90)</span></td>
@@ -257,7 +242,6 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td><span class="pill2 p-crit">крит.</span></td>
 </tr></tbody><tfoot><tr class="tot">
 <td class="lft">ИТОГО</td>
-<td>98,2 %</td>
 <td>663 <span class="c-sub d-bad">(+7)</span></td>
 <td>19 <span class="c-sub d-good">(−10)</span></td>
 <td>38 464 <span class="c-sub d-bad">(+1 996)</span></td>
@@ -268,7 +252,7 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
   </main>
   <footer class="slide-foot">
     <div class="chips"><span class="schip bad">▲ без К-адресов <b>663</b> (+7)</span><span class="schip bad">▲ неучтённый <b>38 464</b> шт (+1 996, +5,5%)</span><span class="schip ok">▼ аномалии Z <b>19</b> (−10)</span><span class="schip">● отдел 14: К-адрес <b>54,9 %</b> · крит.</span><span class="schip">KPI <b>61/75</b> (+1)</span></div>
-    <div class="foot-meta">Данные из АХ 08.12.2026 файл · 08.12.2026 06:37 · 1/1</div>
+    <div class="foot-meta">Данные из АХ 08.12.2026 файл · 08.12.2026 06:39 · 1/1</div>
   </footer>
 </div></div>
 <script>

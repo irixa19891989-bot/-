@@ -1004,7 +1004,7 @@ table.sum tr.hi td{background:#eef7e2;font-size:15.5px}
 table.sum tr.hi td.n{font-size:16.5px;color:#1d4a12}
 .d-good{color:#128a3d}.d-bad{color:#c22e1f}.d-flat{color:#66756b;font-weight:600}
 td.d.d-good{background:#e6f7ec!important}td.d.d-bad{background:#fde9e6!important}
-table.dept{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums;table-layout:fixed}
+table.dept{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;table-layout:fixed}
 table.dept th{background:#2c5a1e;color:#fff;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:6px 6px;text-align:center;line-height:1.25}
 table.dept th.l{text-align:left}
 table.dept td{padding:4px 6px;border-bottom:1px solid #e3e9d8;text-align:center;vertical-align:middle}
@@ -1085,9 +1085,6 @@ def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab):
         return 'cell-bad' if a >= bad else 'cell-warn'
     body = []
     for r in dr:
-        cov = r['imeut']
-        cov100 = f'{cov*100:.1f}'.replace('.', ',')
-        cov_cls = 'cell-crit' if cov < 0.90 else ('cell-warn' if cov < 0.97 else 'cell-ok')
         da = r['d_anom']
         dneuc = r['d_neuc']
         dbez = r['d_bez_ad']
@@ -1097,17 +1094,14 @@ def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab):
         pill_txt = {'ok': 'норма', 'warn': 'вним.', 'crit': 'крит.'}[r['status']]
         body.append(f'''<tr class="st-{r['status']}">
 <td class="lft otd">{r['отдел']}</td>
-<td class="{cov_cls} c-big">{cov100}<span class="c-sub">&nbsp;%</span></td>
 <td class="{tint(dbez)}"><b>{fmt_int(r['bez_ad'])}</b>&nbsp;<span class="c-sub {'d-bad' if dbez > 0 else 'd-good' if dbez < 0 else 'd-flat'}">({fmt_delta(dbez)})</span></td>
 <td class="{tint(da)}"><b>{fmt_int(r['anom'])}</b>&nbsp;<span class="c-sub {'d-bad' if da > 0 else 'd-good' if da < 0 else 'd-flat'}">({fmt_delta(da)})</span></td>
 <td class="{tint(dneuc, warn=200, bad=800)}"><b>{fmt_int(r['neuc'])}</b>&nbsp;<span class="c-sub {'d-bad' if dneuc > 0 else 'd-good' if dneuc < 0 else 'd-flat'}">({fmt_delta(dneuc)})</span></td>
 <td>{kpi_html}</td>
 <td><span class="pill2 {pill_cls}">{pill_txt}</span></td>
 </tr>''')
-    imeut_tot = f"{cur['imeut']*100:.1f}".replace('.', ',')
     tot = f'''<tr class="tot">
 <td class="lft">ИТОГО</td>
-<td>{imeut_tot} %</td>
 <td>{fmt_int(cur['bez_ad'])} <span class="c-sub d-bad">({fmt_delta(dl['bez_ad'])})</span></td>
 <td>{fmt_int(cur['anom'])} <span class="c-sub d-good">({fmt_delta(dl['anom'])})</span></td>
 <td>{fmt_int(cur['neuc'])} <span class="c-sub d-bad">({fmt_delta(dl['neuc'])})</span></td>
@@ -1116,7 +1110,7 @@ def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab):
 </tr>'''
     return f'''<table class="dept">
 <thead><tr>
-<th class="l">Отд</th><th>Имеют К-адрес, %</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI {prev_lab[:5]}→{cur_lab[:5]}</th><th>Статус</th>
+<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI {prev_lab[:5]}→{cur_lab[:5]}</th><th>Статус</th>
 </tr></thead>
 <tbody>{''.join(body)}</tbody><tfoot>{tot}</tfoot></table>'''
 
