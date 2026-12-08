@@ -1213,7 +1213,7 @@ def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
 
 def render_d(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits,
              ranks=None, n_stores=1, filter_line=None):
-    rank_note = ('ранги: #место/магазинов в отделе · топ-10% зелёным, худшие 10% красным'
+    rank_note = ('ранги: место/всего магазинов (1 — лучший, пусто = 0) · топ-10% зелёным, худшие 10% красным'
                  if n_stores and n_stores > 1 else
                  'в файле только магазин 075 — ранги по стране н/д')
     foot_extra = (' · ' + filter_line[:90]) if filter_line else ''
@@ -1348,10 +1348,11 @@ def compute_ranks(shops, my_key):
         ranks[dept] = {}
         for metric in RANK_METRICS:
             direction = RANK_METRICS[metric][0]
-            arr = [(k, r[metric]) for k, r in vals.items() if r.get(metric) is not None]
+            # В выгрузке АХ пусто = 0 (см. файл: настоящих нулей нет вообще).
+            arr = [(k, (r.get(metric) or 0)) for k, r in vals.items()]
             n = len(arr)
-            my = my_rows.get(dept, {}).get(metric)
-            if n < 2 or my is None:
+            my = (my_rows.get(dept, {}).get(metric) or 0) if my_rows.get(dept) else 0
+            if n < 2:
                 ranks[dept][metric] = (None, n)
                 continue
             if direction == 'higher':
@@ -1373,7 +1374,7 @@ def rank_badge(rank_info):
         cls = 'rank rank-bot'
     else:
         cls = 'rank rank-mid'
-    return f'<span class="{cls}">#{r}/{n}</span>'
+    return f'<span class="{cls}">{r}/{n}</span>'
 
 def shop_digits(v):
     return _re.sub(r'\D', '', str(v)) if v is not None else ''
@@ -1421,7 +1422,7 @@ def dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
         top_cut = max(1, n // 10)
         bot_cut = n - max(1, (n - 1) // 10)
         cls = 'rk-top' if r <= top_cut else ('rk-bot' if r >= bot_cut else 'rk-mid')
-        return f'<td class="rkcell {cls}">#{r}<span style="font-size:8.5px;opacity:.75">/{n}</span></td>'
+        return f'<td class="rkcell {cls}">{r}<span style="font-size:8.5px;opacity:.75">/{n}</span></td>'
     body = []
     for r in dr:
         da, dneuc, dbez = r['d_anom'], r['d_neuc'], r['d_bez_ad']
@@ -1467,7 +1468,7 @@ def dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
 
 def render_e(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits,
              ranks=None, n_stores=1, filter_line=None):
-    rank_note = (f'РАНГ — место 075 в стране по этому отделу и метрике (1 = лучший) · всего магазинов: {n_stores} · топ-10% зелёным, худшие 10% красным'
+    rank_note = (f'РАНГ — место 075 в стране по отделу и метрике (1 = лучший, пусто = 0) · всего магазинов: {n_stores}'
                  if n_stores and n_stores > 1 else
                  'в файле только магазин 075 — РАНГ н/д')
     foot_extra = (' · ' + filter_line[:90]) if filter_line else ''
