@@ -112,6 +112,14 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 .foot-meta{font-size:9.5px;color:#8fb478;white-space:nowrap}
 @media print{body.theme-d{background:#fff;overflow:visible}.slide{box-shadow:none}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+.rank{display:block;font-size:9px;font-weight:800;letter-spacing:.04em;margin-top:1px}
+.rank-top{color:#0e6a2c}.rank-bot{color:#c22e1f}.rank-mid{color:#5d6b55}.rank-na{color:#c3ccba}
+table.dept{font-size:12.5px}
+table.dept th{font-size:8.5px;padding:5px 4px}
+table.dept td{padding:3px 4px}
+.pct-cell{font-weight:800;font-size:14px;white-space:nowrap}
+.h3-ranks{color:#3a5a28;font-weight:800}
 </style>
 </head>
 <body>
@@ -130,115 +138,145 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <thead><tr><th>Показатель (ИТОГО)</th><th>07.12</th><th>08.12</th><th>Δ</th></tr></thead>
 <tbody><tr><td>Артикулов в запасе</td><td class="n">40 466</td><td class="n">40 456</td><td class="d d-flat">−10</td></tr><tr><td>· должны иметь адрес</td><td class="n">37 404</td><td class="n">37 376</td><td class="d d-flat">−28</td></tr><tr><td>К-адрес, шт</td><td class="n">36 747</td><td class="n">36 711</td><td class="d d-flat">−36</td></tr><tr class="hi"><td>Имеют К-адрес, %</td><td class="n">98,24 %</td><td class="n">98,22 %</td><td class="d d-bad">−0,02</td></tr><tr class="hi"><td>Без К-адресов</td><td class="n">656</td><td class="n">663</td><td class="d d-bad">+7</td></tr><tr><td>· из них Z-адрес</td><td class="n">12 129</td><td class="n">12 099</td><td class="d d-flat">−30</td></tr><tr><td>Недост. вместимость</td><td class="n">26</td><td class="n">25</td><td class="d d-good">−1</td></tr><tr><td>Аномалии Z</td><td class="n">29</td><td class="n">19</td><td class="d d-good">−10</td></tr><tr class="hi"><td>Неучтённый товар, шт</td><td class="n">36 468</td><td class="n">38 464</td><td class="d d-bad">+1 996</td></tr><tr><td>Доля неучт. товаров</td><td class="n">1,43 %</td><td class="n">1,51 %</td><td class="d d-bad">+0,08</td></tr><tr class="hi"><td>KPI всего, баллов (из 75)</td><td class="n">60</td><td class="n">61</td><td class="d d-good">+1</td></tr><tr><td>KPI средний (из 5)</td><td class="n">4,00</td><td class="n">4,07</td><td class="d d-good">+0,07</td></tr></tbody></table></div>
     </section>
-    <section class="panel-x"><h3>Динамика по отделам <span class="h3-note">зелёный = лучше · красный = хуже</span></h3>
+    <section class="panel-x"><h3>По отделам <span class="h3-note">Δ 07.12→08.12 · <span class="h3-ranks">в файле только магазин 075 — ранги по стране н/д</span></span></h3>
       <div style="padding:6px 8px 8px;overflow:auto"><table class="dept">
 <thead><tr>
-<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI 07.12→08.12</th><th>Статус</th>
+<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI 07.12→08.12</th><th>Имеют<br>К-адрес, %</th><th>Доля<br>неучт., %</th><th>Статус</th>
 </tr></thead>
 <tbody><tr class="st-ok">
 <td class="lft otd">1</td>
-<td class="cell-warn"><b>9</b>&nbsp;<span class="c-sub d-bad">(+3)</span></td>
-<td class="cell-good"><b>3</b>&nbsp;<span class="c-sub d-good">(−2)</span></td>
-<td class="cell-good"><b>4 311</b>&nbsp;<span class="c-sub d-good">(−522)</span></td>
-<td><span class="kpi-pair"><span class="kb">2</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span></td>
+<td class="cell-warn"><b>9</b>&nbsp;<span class="c-sub d-bad">(+3)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>3</b>&nbsp;<span class="c-sub d-good">(−2)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>4 311</b>&nbsp;<span class="c-sub d-good">(−522)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">2</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99.3<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">1,50<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-warn">
 <td class="lft otd">2</td>
-<td class="cell-bad"><b>42</b>&nbsp;<span class="c-sub d-bad">(+12)</span></td>
-<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
-<td class="cell-warn"><b>4 530</b>&nbsp;<span class="c-sub d-bad">(+25)</span></td>
-<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span></td>
+<td class="cell-bad"><b>42</b>&nbsp;<span class="c-sub d-bad">(+12)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>4 530</b>&nbsp;<span class="c-sub d-bad">(+25)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">96.6<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">4,33<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-warn">вним.</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">3</td>
-<td class="cell-good"><b>44</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
-<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−4)</span></td>
-<td class="cell-warn"><b>1 036</b>&nbsp;<span class="c-sub d-bad">(+145)</span></td>
-<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span></td>
+<td class="cell-good"><b>44</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−4)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1 036</b>&nbsp;<span class="c-sub d-bad">(+145)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">98.5<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,55<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">4</td>
-<td class="cell-good"><b>27</b>&nbsp;<span class="c-sub d-good">(−5)</span></td>
-<td class=""><b>3</b>&nbsp;<span class="c-sub d-flat">(0)</span></td>
-<td class="cell-bad"><b>6 684</b>&nbsp;<span class="c-sub d-bad">(+1 708)</span></td>
-<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span></td>
+<td class="cell-good"><b>27</b>&nbsp;<span class="c-sub d-good">(−5)</span><span class="rank rank-na">н/д</span></td>
+<td class=""><b>3</b>&nbsp;<span class="c-sub d-flat">(0)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-bad"><b>6 684</b>&nbsp;<span class="c-sub d-bad">(+1 708)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99.4<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">2,58<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">5</td>
-<td class="cell-good"><b>2</b>&nbsp;<span class="c-sub d-good">(−8)</span></td>
-<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
-<td class="cell-good"><b>2 548</b>&nbsp;<span class="c-sub d-good">(−1 056)</span></td>
-<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span></td>
+<td class="cell-good"><b>2</b>&nbsp;<span class="c-sub d-good">(−8)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>2 548</b>&nbsp;<span class="c-sub d-good">(−1 056)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99.9<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">1,24<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-crit">
 <td class="lft otd">6</td>
-<td class="cell-bad"><b>57</b>&nbsp;<span class="c-sub d-bad">(+6)</span></td>
-<td class="cell-warn"><b>2</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
-<td class="cell-warn"><b>1 683</b>&nbsp;<span class="c-sub d-bad">(+275)</span></td>
-<td><span class="kpi-pair"><span class="kb">3</span><span class="kb-arrow">→</span><span class="kb cur">2</span></span></td>
+<td class="cell-bad"><b>57</b>&nbsp;<span class="c-sub d-bad">(+6)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>2</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1 683</b>&nbsp;<span class="c-sub d-bad">(+275)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">3</span><span class="kb-arrow">→</span><span class="kb cur">2</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">89.3<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">2,59<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-crit">крит.</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">7</td>
-<td class="cell-good"><b>42</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
-<td class="cell-warn"><b>2</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
-<td class="cell-good"><b>131</b>&nbsp;<span class="c-sub d-good">(−18)</span></td>
-<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span></td>
+<td class="cell-good"><b>42</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>2</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>131</b>&nbsp;<span class="c-sub d-good">(−18)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">98.3<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,32<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">8</td>
-<td class=""><b>1</b>&nbsp;<span class="c-sub d-flat">(0)</span></td>
-<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
-<td class="cell-good"><b>1 715</b>&nbsp;<span class="c-sub d-good">(−101)</span></td>
-<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span></td>
+<td class=""><b>1</b>&nbsp;<span class="c-sub d-flat">(0)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>1 715</b>&nbsp;<span class="c-sub d-good">(−101)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">100.0<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,82<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-warn">
 <td class="lft otd">9</td>
-<td class="cell-bad"><b>10</b>&nbsp;<span class="c-sub d-bad">(+6)</span></td>
-<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
-<td class="cell-bad"><b>3 756</b>&nbsp;<span class="c-sub d-bad">(+1 795)</span></td>
-<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span></td>
+<td class="cell-bad"><b>10</b>&nbsp;<span class="c-sub d-bad">(+6)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-bad"><b>3 756</b>&nbsp;<span class="c-sub d-bad">(+1 795)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99.8<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">1,19<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-warn">вним.</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">10</td>
-<td class="cell-good"><b>15</b>&nbsp;<span class="c-sub d-good">(−2)</span></td>
-<td class="cell-good"><b>2</b>&nbsp;<span class="c-sub d-good">(−2)</span></td>
-<td class="cell-good"><b>2 841</b>&nbsp;<span class="c-sub d-good">(−484)</span></td>
-<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span></td>
+<td class="cell-good"><b>15</b>&nbsp;<span class="c-sub d-good">(−2)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>2</b>&nbsp;<span class="c-sub d-good">(−2)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>2 841</b>&nbsp;<span class="c-sub d-good">(−484)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99.7<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,74<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">11</td>
-<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
-<td class="cell-good"><b>1</b>&nbsp;<span class="c-sub d-good">(−6)</span></td>
-<td class="cell-good"><b>107</b>&nbsp;<span class="c-sub d-good">(−127)</span></td>
-<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span></td>
+<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>1</b>&nbsp;<span class="c-sub d-good">(−6)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>107</b>&nbsp;<span class="c-sub d-good">(−127)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">100.0<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,06<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">12</td>
-<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
-<td class=""><b>0</b>&nbsp;<span class="c-sub d-flat">(0)</span></td>
-<td class="cell-warn"><b>1 665</b>&nbsp;<span class="c-sub d-bad">(+618)</span></td>
-<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span></td>
+<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class=""><b>0</b>&nbsp;<span class="c-sub d-flat">(0)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1 665</b>&nbsp;<span class="c-sub d-bad">(+618)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">100.0<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">1,04<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-ok">
 <td class="lft otd">13</td>
-<td class="cell-good"><b>13</b>&nbsp;<span class="c-sub d-good">(−6)</span></td>
-<td class="cell-good"><b>1</b>&nbsp;<span class="c-sub d-good">(−1)</span></td>
-<td class="cell-good"><b>548</b>&nbsp;<span class="c-sub d-good">(−301)</span></td>
-<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span></td>
+<td class="cell-good"><b>13</b>&nbsp;<span class="c-sub d-good">(−6)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>1</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>548</b>&nbsp;<span class="c-sub d-good">(−301)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99.4<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,75<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-ok">норма</span></td>
 </tr><tr class="st-crit">
 <td class="lft otd">14</td>
-<td class="cell-good"><b>307</b>&nbsp;<span class="c-sub d-good">(−2)</span></td>
-<td class=""><b>1</b>&nbsp;<span class="c-sub d-flat">(0)</span></td>
-<td class="cell-good"><b>5 775</b>&nbsp;<span class="c-sub d-good">(−51)</span></td>
-<td><span class="kpi-pair"><span class="kb">2</span><span class="kb-arrow">→</span><span class="kb cur">2</span></span></td>
+<td class="cell-good"><b>307</b>&nbsp;<span class="c-sub d-good">(−2)</span><span class="rank rank-na">н/д</span></td>
+<td class=""><b>1</b>&nbsp;<span class="c-sub d-flat">(0)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>5 775</b>&nbsp;<span class="c-sub d-good">(−51)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">2</span><span class="kb-arrow">→</span><span class="kb cur">2</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">54.9<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">10,33<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-crit">крит.</span></td>
 </tr><tr class="st-crit">
 <td class="lft otd">15</td>
-<td class="cell-bad"><b>94</b>&nbsp;<span class="c-sub d-bad">(+7)</span></td>
-<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span></td>
-<td class="cell-warn"><b>1 134</b>&nbsp;<span class="c-sub d-bad">(+90)</span></td>
-<td><span class="kpi-pair"><span class="kb">3</span><span class="kb-arrow">→</span><span class="kb cur">3</span></span></td>
+<td class="cell-bad"><b>94</b>&nbsp;<span class="c-sub d-bad">(+7)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1 134</b>&nbsp;<span class="c-sub d-bad">(+90)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">3</span><span class="kb-arrow">→</span><span class="kb cur">3</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">86.9<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">2,90<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
 <td><span class="pill2 p-crit">крит.</span></td>
 </tr></tbody><tfoot><tr class="tot">
 <td class="lft">ИТОГО</td>
@@ -246,13 +284,15 @@ tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
 <td>19 <span class="c-sub d-good">(−10)</span></td>
 <td>38 464 <span class="c-sub d-bad">(+1 996)</span></td>
 <td class="c-sub">60 → 61</td>
+<td class="c-sub">98.2 %</td>
+<td class="c-sub">1,51 %</td>
 <td></td>
 </tr></tfoot></table></div>
     </section>
   </main>
   <footer class="slide-foot">
     <div class="chips"><span class="schip bad">▲ без К-адресов <b>663</b> (+7)</span><span class="schip bad">▲ неучтённый <b>38 464</b> шт (+1 996, +5,5%)</span><span class="schip ok">▼ аномалии Z <b>19</b> (−10)</span><span class="schip">● отдел 14: К-адрес <b>54,9 %</b> · крит.</span><span class="schip">KPI <b>61/75</b> (+1)</span></div>
-    <div class="foot-meta">Данные из АХ 08.12.2026 файл · 08.12.2026 06:39 · 1/1</div>
+    <div class="foot-meta">Вся страна АХ 08.12.2026.xlsx · 08.12.2026 06:51 · Примененные фильтры: Магазин № является 75 · 1/1</div>
   </footer>
 </div></div>
 <script>

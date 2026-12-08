@@ -926,21 +926,64 @@ def parse_previous(main_path, cur_date):
     print(f'Предыдущий день из дашборда: {prev_lab or "?"} (блок строка {h}, {len(rows)} отделов)')
     return rows, prev_lab, limits
 
+def discover_daily():
+    """Найти свежайший файл выгрузки в корне репозитория (по дате в имени)."""
+    import glob
+    best, best_d = None, None
+    for pat in ('Вся страна АХ *.xlsx', 'Данные из АХ *.xlsx'):
+        for f in glob.glob(pat):
+            m = re.search(r'(\d{2})\.(\d{2})\.(\d{4})', f)
+            if not m:
+                continue
+            try:
+                d = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+            except ValueError:
+                continue
+            if best_d is None or d > best_d:
+                best, best_d = f, d
+    return best
+
+def find_my_key(shops, my_digits='75'):
+    for k in shops:
+        if k.split('|')[-1] == my_digits:
+            return k
+    if len(shops) == 1:
+        return next(iter(shops))
+    return None
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('daily', help='Файл АХ за текущий день')
+    ap.add_argument('daily', nargs='?', default=None,
+                    help='Файл АХ за текущий день (по умолчанию — свежий «Вся страна АХ *.xlsx» / «Данные из АХ *.xlsx» в корне)')
     ap.add_argument('--main', default=MAIN_XLSX, help='Основной дашборд (история)')
     ap.add_argument('--outdir', default='dashboard', help='Куда сохранять html')
-    ap.add_argument('--variants', default='a,b,c,d', help='Какие варианты строить: a,b,c')
+    ap.add_argument('--variants', default='a,b,c,d', help='Какие варианты строить: a,b,c,d')
+    ap.add_argument('--shop', default='75', help='Номер магазина для вывода (по умолчанию 75)')
     a = ap.parse_args()
 
-    cur_date = parse_daily_date(a.daily)
+    daily = a.daily
+    if daily is None:
+        daily = discover_daily()
+        if daily is None:
+            sys.exit('Не найден файл выгрузки в корне репозитория («Вся страна АХ *.xlsx» или «Данные из АХ *.xlsx»)')
+        print('Автовыбор файла дня:', daily)
+
+    cur_date = parse_daily_date(daily)
     cur_lab = cur_date.strftime('%d.%m.%Y')
     prev_lab = (cur_date - timedelta(days=1)).strftime('%d.%m.%Y')
 
-    cur_rows = parse_daily(a.daily)
-    if not cur_rows:
-        sys.exit('В ежедневном файле не найдено строк с данными по отделам')
+    shops, filter_line = parse_all_shops(daily)
+    my_key = find_my_key(shops, a.shop)
+    if my_key is None:
+        sys.exit(f'В файле «{daily}» не найден магазин {a.shop}')
+    cur_rows = shops[my_key]
+    n_stores = len(shops)
+    ranks = compute_ranks(shops, my_key)
+    print(f'Магазинов в файле: {n_stores} · отделов у вашего магазина: {len(cur_rows)}'
+          + (' · ранги по стране посчитаны' if n_stores > 1 else ' · ранги н/д (только ваш магазин)'))
+    if filter_line:
+        print('Фильтры выгрузки:', filter_line)
+
     prev_rows, lab, limits = parse_previous(a.main, cur_date)
     if lab:
         prev_lab = lab
@@ -951,20 +994,31 @@ def main():
     ins = build_insights(dr, cur, prev, dl, limits, prev_lab, cur_lab)
 
     gen_ts = datetime.now().strftime('%d.%m.%Y %H:%M')
-    daily_name = a.daily.split('/')[-1]
+    daily_name = daily.split('/')[-1]
 
     import os
     os.makedirs(a.outdir, exist_ok=True)
     variants = [v.strip().lower() for v in a.variants.split(',') if v.strip()]
-    builders = {'a': render_a, 'b': render_b, 'c': render_c, 'd': render_d}
     for v in variants:
-        if v not in builders:
+        if v == 'd':
+            html = render_d(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits,
+                            ranks=ranks, n_stores=n_stores, filter_line=filter_line)
+        elif v == 'a':
+            html = render_a(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits)
+        elif v == 'b':
+            html = render_b(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits)
+        elif v == 'c':
+            html = render_c(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits)
+        else:
             sys.exit(f'Неизвестный вариант: {v}')
-        html = builders[v](cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits)
-        path = f'{a.outdir}/variant-{v}.html'
-        with open(path, 'w', encoding='utf-8') as f:
+        with open(f'{a.outdir}/variant-{v}.html', 'w', encoding='utf-8') as f:
             f.write(html)
-        print('✓', path)
+        print('✓', f'{a.outdir}/variant-{v}.html')
+        if v == 'd':
+            for extra in ('slide.html', f'слайд-{cur_lab}.html'):
+                with open(f'{a.outdir}/{extra}', 'w', encoding='utf-8') as f:
+                    f.write(html)
+                print('✓', f'{a.outdir}/{extra}')
     if 'a' in variants and 'b' in variants and 'c' in variants:
         with open(f'{a.outdir}/index.html', 'w', encoding='utf-8') as f:
             f.write(render_index(cur_lab, prev_lab, gen_ts, daily_name))
@@ -1054,6 +1108,17 @@ def _delta_cell(delta, higher_better=False, fmt='int', suffix=''):
         txt = str(delta)
     return f'<span class="{cls}">{txt}{suffix}</span>'
 
+
+THEME_D_RANKS = r'''
+.rank{display:block;font-size:9px;font-weight:800;letter-spacing:.04em;margin-top:1px}
+.rank-top{color:#0e6a2c}.rank-bot{color:#c22e1f}.rank-mid{color:#5d6b55}.rank-na{color:#c3ccba}
+table.dept{font-size:12.5px}
+table.dept th{font-size:8.5px;padding:5px 4px}
+table.dept td{padding:3px 4px}
+.pct-cell{font-weight:800;font-size:14px;white-space:nowrap}
+.h3-ranks{color:#3a5a28;font-weight:800}
+'''
+
 def sum_table_html(cur, prev, dl, cur_lab, prev_lab):
     def row(name, p, c, d_html, hi=False):
         cls = ' class="hi"' if hi else ''
@@ -1076,28 +1141,33 @@ def sum_table_html(cur, prev, dl, cur_lab, prev_lab):
 <thead><tr><th>Показатель (ИТОГО)</th><th>{prev_lab[:5]}</th><th>{cur_lab[:5]}</th><th>Δ</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table>'''
 
-def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab):
+def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
     def tint(val, good_when_negative=True, warn=1, bad=5):
         a = abs(val)
         if val == 0: return ''
         bad_side = (val > 0) == good_when_negative
         if not bad_side: return 'cell-good'
         return 'cell-bad' if a >= bad else 'cell-warn'
+    R = ranks or {}
+    def rk(dept, metric):
+        info = R.get(dept, {}).get(metric)
+        return rank_badge(info) if info is not None else '<span class="rank rank-na">н/д</span>'
     body = []
     for r in dr:
-        da = r['d_anom']
-        dneuc = r['d_neuc']
-        dbez = r['d_bez_ad']
+        da, dneuc, dbez = r['d_anom'], r['d_neuc'], r['d_bez_ad']
         kpi_p, kpi_c = r['kpi_prev'], r['kpi']
+        otdel = r['отдел']
         kpi_html = f'<span class="kpi-pair"><span class="kb">{kpi_p:.0f}</span><span class="kb-arrow">→</span><span class="kb cur">{kpi_c:.0f}</span></span>' if kpi_p is not None and kpi_c is not None else '—'
         pill_cls = {'ok': 'p-ok', 'warn': 'p-warn', 'crit': 'p-crit'}[r['status']]
         pill_txt = {'ok': 'норма', 'warn': 'вним.', 'crit': 'крит.'}[r['status']]
         body.append(f'''<tr class="st-{r['status']}">
-<td class="lft otd">{r['отдел']}</td>
-<td class="{tint(dbez)}"><b>{fmt_int(r['bez_ad'])}</b>&nbsp;<span class="c-sub {'d-bad' if dbez > 0 else 'd-good' if dbez < 0 else 'd-flat'}">({fmt_delta(dbez)})</span></td>
-<td class="{tint(da)}"><b>{fmt_int(r['anom'])}</b>&nbsp;<span class="c-sub {'d-bad' if da > 0 else 'd-good' if da < 0 else 'd-flat'}">({fmt_delta(da)})</span></td>
-<td class="{tint(dneuc, warn=200, bad=800)}"><b>{fmt_int(r['neuc'])}</b>&nbsp;<span class="c-sub {'d-bad' if dneuc > 0 else 'd-good' if dneuc < 0 else 'd-flat'}">({fmt_delta(dneuc)})</span></td>
-<td>{kpi_html}</td>
+<td class="lft otd">{otdel}</td>
+<td class="{tint(dbez)}"><b>{fmt_int(r['bez_ad'])}</b>&nbsp;<span class="c-sub {'d-bad' if dbez > 0 else 'd-good' if dbez < 0 else 'd-flat'}">({fmt_delta(dbez)})</span>{rk(otdel, 'bez_ad')}</td>
+<td class="{tint(da)}"><b>{fmt_int(r['anom'])}</b>&nbsp;<span class="c-sub {'d-bad' if da > 0 else 'd-good' if da < 0 else 'd-flat'}">({fmt_delta(da)})</span>{rk(otdel, 'anom')}</td>
+<td class="{tint(dneuc, warn=200, bad=800)}"><b>{fmt_int(r['neuc'])}</b>&nbsp;<span class="c-sub {'d-bad' if dneuc > 0 else 'd-good' if dneuc < 0 else 'd-flat'}">({fmt_delta(dneuc)})</span>{rk(otdel, 'neuc')}</td>
+<td>{kpi_html}{rk(otdel, 'kpi')}</td>
+<td class="pct-cell">{(r['imeut']*100):.1f}<span class="c-sub">&nbsp;%</span>{rk(otdel, 'imeut')}</td>
+<td class="pct-cell">{fmt_pct(r['neuc_share'], 2).replace(' %', '')}<span class="c-sub">&nbsp;%</span>{rk(otdel, 'neuc_share')}</td>
 <td><span class="pill2 {pill_cls}">{pill_txt}</span></td>
 </tr>''')
     tot = f'''<tr class="tot">
@@ -1106,15 +1176,22 @@ def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab):
 <td>{fmt_int(cur['anom'])} <span class="c-sub d-good">({fmt_delta(dl['anom'])})</span></td>
 <td>{fmt_int(cur['neuc'])} <span class="c-sub d-bad">({fmt_delta(dl['neuc'])})</span></td>
 <td class="c-sub">{prev['kpi_sum']:.0f} → {cur['kpi_sum']:.0f}</td>
+<td class="c-sub">{(cur['imeut']*100):.1f} %</td>
+<td class="c-sub">{fmt_pct(cur['neuc_share'], 2)}</td>
 <td></td>
 </tr>'''
     return f'''<table class="dept">
 <thead><tr>
-<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI {prev_lab[:5]}→{cur_lab[:5]}</th><th>Статус</th>
+<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI {prev_lab[:5]}→{cur_lab[:5]}</th><th>Имеют<br>К-адрес, %</th><th>Доля<br>неучт., %</th><th>Статус</th>
 </tr></thead>
 <tbody>{''.join(body)}</tbody><tfoot>{tot}</tfoot></table>'''
 
-def render_d(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits):
+def render_d(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits,
+             ranks=None, n_stores=1, filter_line=None):
+    rank_note = ('ранги: #место/магазинов в отделе · топ-10% зелёным, худшие 10% красным'
+                 if n_stores and n_stores > 1 else
+                 'в файле только магазин 075 — ранги по стране н/д')
+    foot_extra = (' · ' + filter_line[:90]) if filter_line else ''
     crit = next((i for i in ins if i[0] == 'crit'), None)
     dep14 = next((r for r in dr if r['отдел'] == 14), None)
     ch = []
@@ -1136,13 +1213,13 @@ def render_d(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limi
     <section class="panel-x"><h3>Сводка по магазину <span class="h3-note">ИТОГО 15 отделов · {prev_lab[:5]} → {cur_lab[:5]}</span></h3>
       <div style="padding:8px 10px 10px;overflow:auto">{sum_table_html(cur, prev, dl, cur_lab, prev_lab)}</div>
     </section>
-    <section class="panel-x"><h3>Динамика по отделам <span class="h3-note">зелёный = лучше · красный = хуже</span></h3>
-      <div style="padding:6px 8px 8px;overflow:auto">{dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab)}</div>
+    <section class="panel-x"><h3>По отделам <span class="h3-note">Δ {prev_lab[:5]}→{cur_lab[:5]} · <span class="h3-ranks">{rank_note}</span></span></h3>
+      <div style="padding:6px 8px 8px;overflow:auto">{dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks)}</div>
     </section>
   </main>
   <footer class="slide-foot">
     <div class="chips">{''.join(ch)}</div>
-    <div class="foot-meta">{daily_name.split(',')[0]} · {gen_ts} · 1/1</div>
+    <div class="foot-meta">{daily_name.split(',')[0]} · {gen_ts}{foot_extra} · 1/1</div>
   </footer>
 </div></div>
 <script>
@@ -1155,6 +1232,126 @@ def render_d(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limi
   window.addEventListener('resize', fit); fit();
 }})();
 </script>'''
-    return html_page(f'АХ · Слайд {cur_lab}', THEME_D, body)
+    return html_page(f'АХ · Слайд {cur_lab}', THEME_D + THEME_D_RANKS, body)
+
+# ============================================================
+# Ранги по стране (магазин 075 среди всех магазинов из файла)
+# ============================================================
+import re as _re
+from datetime import date as _date
+
+RANK_METRICS = {
+    # ключ: (функция направления, подпись)
+    'imeut':      ('higher', 'Имеют К-адрес, %'),
+    'bez_ad':     ('lower',  'Без К-адресов'),
+    'anom':       ('lower',  'Аномалии Z'),
+    'neuc':       ('lower',  'Неучт. товар, шт'),
+    'neuc_share': ('lower',  'Доля неучт. товаров'),
+    'kpi':        ('higher', 'KPI из 5'),
+    'nedost':     ('lower',  'Недост. вместимость'),
+}
+
+def shop_key(region, shop):
+    digits = _re.sub(r'\D', '', str(shop))
+    num = str(int(digits)) if digits else str(shop).strip()
+    return f'{str(region).strip()}|{num}'
+
+def parse_all_shops(path):
+    """Прочитать выгрузку АХ ЦЕЛИКОМ: {shop_key: [ {отдел, imeut, ...}, ... ]}."""
+    wb = openpyxl.load_workbook(path, data_only=True)
+    ws = wb[wb.sheetnames[0]]
+    hr = None
+    filter_line = None
+    for i, row in enumerate(ws.iter_rows(values_only=True, max_row=5), 1):
+        for c in row:
+            if c and 'Примененные фильтры' in str(c):
+                filter_line = ' '.join(str(c).split())
+        if row and any(_norm(c) == 'отдел' for c in row if c is not None):
+            hr = i
+            break
+    if hr is None:
+        return {}, None
+    hdr = [c.value for c in ws[hr]]
+    col_idx = {}
+    for j, h in enumerate(hdr):
+        n = _norm(h)
+        if n:
+            col_idx.setdefault(n, j)
+    def cidx(names):
+        for n in names:
+            j = col_idx.get(_norm(n))
+            if j is not None:
+                return j
+        return None
+    idx = {k: cidx(v) for k, v in COLS.items()}
+    idx['region'] = col_idx.get(_norm('Регион'))
+    idx['shop'] = col_idx.get(_norm('Магазин'))
+    shops = {}
+    r = hr + 1
+    while r <= ws.max_row:
+        a = ws.cell(row=r, column=1).value
+        if a is None or _norm(a) == '':
+            break
+        try:
+            otdel = int(ws.cell(row=r, column=3).value)
+        except Exception:
+            break
+        region = ws.cell(row=r, column=(idx['region'] + 1)).value if idx['region'] is not None else None
+        shop = ws.cell(row=r, column=(idx['shop'] + 1)).value if idx['shop'] is not None else None
+        key = shop_key(region, shop) if shop is not None else f'?|{otdel}'
+        row = {}
+        for k, j in idx.items():
+            if k in ('region', 'shop'):
+                continue
+            row[k] = ws.cell(row=r, column=j + 1).value if j is not None else None
+        row['отдел'] = otdel
+        shops.setdefault(key, []).append(row)
+        r += 1
+    return shops, filter_line
+
+def compute_ranks(shops, my_key):
+    """Для каждого отдела и метрики: (ранг магазина my_key, n магазинов с данными)."""
+    my_rows = {r['отдел']: r for r in shops.get(my_key, [])}
+    departments = sorted({r['отдел'] for rows in shops.values() for r in rows})
+    ranks = {}
+    for dept in departments:
+        vals = {}
+        for key, rows in shops.items():
+            row = next((r for r in rows if r['отдел'] == dept), None)
+            if row is not None:
+                vals[key] = row
+        ranks[dept] = {}
+        for metric in RANK_METRICS:
+            direction = RANK_METRICS[metric][0]
+            arr = [(k, r[metric]) for k, r in vals.items() if r.get(metric) is not None]
+            n = len(arr)
+            my = my_rows.get(dept, {}).get(metric)
+            if n < 2 or my is None:
+                ranks[dept][metric] = (None, n)
+                continue
+            if direction == 'higher':
+                better = sum(1 for _, v in arr if v > my)
+            else:
+                better = sum(1 for _, v in arr if v < my)
+            ranks[dept][metric] = (better + 1, n)
+    return ranks
+
+def rank_badge(rank_info):
+    r, n = rank_info
+    if r is None:
+        return '<span class="rank rank-na">н/д</span>'
+    top_cut = max(1, n // 10)
+    bot_cut = n - max(1, (n - 1) // 10)
+    if r <= top_cut:
+        cls = 'rank rank-top'
+    elif r >= bot_cut:
+        cls = 'rank rank-bot'
+    else:
+        cls = 'rank rank-mid'
+    return f'<span class="{cls}">#{r}/{n}</span>'
+
+def shop_digits(v):
+    return _re.sub(r'\D', '', str(v)) if v is not None else ''
+
 if __name__ == '__main__':
     main()
