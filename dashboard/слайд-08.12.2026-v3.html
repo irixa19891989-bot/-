@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>АХ · Слайд 08.12.2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--good:#1e7e34;--bad:#c0392b;--warn:#b45309;--flat:#64748b}
+body{font-family:"Segoe UI",Arial,sans-serif;background:#eee;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wrap-pad{max-width:1280px;margin:0 auto;padding:18px}
+h1,h2,h3{line-height:1.2}
+.small{font-size:11px;color:var(--muted)}
+/* ============ общие элементы ============ */
+.delta{font-weight:700;white-space:nowrap}
+.delta.good{color:var(--good)}.delta.bad{color:var(--bad)}.delta.flat{color:var(--flat);font-weight:600}
+.sub{font-size:10.5px;color:var(--muted);font-weight:600}
+.sub.good{color:var(--good)}.sub.bad{color:var(--bad)}.sub.flat{color:var(--flat)}
+.lim{font-size:9px;color:var(--muted)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.pill-ok{background:#e3f5e8;color:#1e7e34}.pill-warn{background:#fdeecd;color:#b45309}.pill-crit{background:#fdd9d9;color:#b91c1c}
+.kpi-badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 6px;border-radius:6px;background:#e2e8f0;color:#334155;font-weight:800;font-size:12px}
+.kpi-badge.cur{background:var(--accent,#0f766e);color:#fff}
+.kpi-arrow{margin:0 6px;color:var(--muted);font-weight:700}
+.c-otdel{font-weight:800;text-align:center}
+.c-kpi{text-align:center;white-space:nowrap}
+table.dash{width:100%;border-collapse:collapse;font-size:12px}
+table.dash th{padding:8px 8px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:2px solid var(--line)}
+table.dash td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.dash tbody tr:nth-child(even){background:var(--zebra)}
+tr.totals td{font-weight:800;background:var(--totalbg)!important;border-top:2px solid var(--accent)}
+tr.st-crit td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+tr.st-warn td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
+tr.st-ok td:first-child{box-shadow:inset 4px 0 0 var(--good)}
+.chart{width:100%;height:auto}
+.lbl{font-size:11px;fill:var(--muted);font-weight:700}
+.val{font-size:10.5px;fill:var(--ink);font-weight:600}
+.bar-bad{fill:#e05252}.bar-good{fill:#37a35c}.bar-flat{fill:#b9c4cf}
+.track{fill:var(--track)}
+.cov-ok{fill:#2f9e57}.cov-warn{fill:#e0a63a}.cov-crit{fill:#e05252}
+.bar-prev{fill:#b6c2cf}.bar-cur{fill:var(--accent)}
+.refline{stroke:var(--muted);stroke-width:1.5;opacity:.8}
+.reftext{font-size:9.5px;fill:var(--muted);font-weight:700}
+.ins-list{list-style:none}
+.ins-list li{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:10px;margin-bottom:6px;background:var(--chip);border-left:4px solid transparent;font-size:12px;line-height:1.45}
+.ins-list li.crit,.ins-list li.bad{border-left-color:var(--bad)}
+.ins-list li.warn{border-left-color:var(--warn)}
+.ins-list li.ok{border-left-color:var(--good)}
+.ins-ico{flex:0 0 auto;font-weight:900;width:18px;text-align:center}
+.ins-list li.crit .ins-ico,.ins-list li.bad .ins-ico{color:var(--bad)}
+.ins-list li.warn .ins-ico{color:var(--warn)}
+.ins-list li.ok .ins-ico{color:var(--good)}
+.foot{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+
+@page{size:A4 landscape;margin:6mm}
+body.theme-d{background:#1a1e24;overflow:hidden}
+.theme-d .fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.slide{width:1600px;height:900px;background:#ffffff;color:#1d2a1a;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5);transform-origin:center center;overflow:hidden}
+.slide-head{background:linear-gradient(135deg,#2c7a22 0%,#3f9e2f 55%,#57b23a 100%);color:#fff;padding:10px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex:0 0 auto}
+.slide-head .l{display:flex;align-items:center;gap:16px}
+.slide-head .badge{width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;letter-spacing:.02em}
+.slide-head .shop{font-size:22px;font-weight:800;line-height:1.1}
+.slide-head .region{font-size:11px;opacity:.92;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.slide-head .r{text-align:right}
+.slide-head .today{font-size:44px;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(0,0,0,.25)}
+.slide-head .today span{font-size:13px;font-weight:700;display:block;letter-spacing:.12em;text-transform:uppercase;opacity:.95;margin-top:4px}
+.slide-body{flex:1;display:grid;grid-template-columns:485px 1fr;gap:12px;padding:12px 16px 10px;min-height:0}
+.panel-x{background:#fff;border:1.5px solid #cfe0b8;border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel-x h3{background:#eef6e4;color:#2c5a1e;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;padding:7px 14px;border-bottom:1.5px solid #cfe0b8;display:flex;justify-content:space-between;align-items:center;gap:10px;flex:0 0 auto}
+.panel-x h3 .h3-note{font-size:10px;letter-spacing:.03em;color:#57704a;text-transform:none;font-weight:600}
+table.sum{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.sum th{background:#f7fbf0;color:#4a6134;font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:4px 8px;border-bottom:1.5px solid #dbe7ca;text-align:right}
+table.sum th:first-child{text-align:left}
+table.sum td{padding:4.5px 8px;border-bottom:1px solid #e4ecd4}
+table.sum td.n{text-align:right;font-weight:700;font-size:14.5px}
+table.sum td.d{text-align:right;font-weight:800;font-size:13px;white-space:nowrap}
+table.sum tr:nth-child(even) td{background:#fcfef8}
+table.sum tr.hi td{background:#eef7e2;font-size:15.5px}
+table.sum tr.hi td.n{font-size:16.5px;color:#1d4a12}
+.d-good{color:#128a3d}.d-bad{color:#c22e1f}.d-flat{color:#66756b;font-weight:600}
+td.d.d-good{background:#e6f7ec!important}td.d.d-bad{background:#fde9e6!important}
+table.dept{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;table-layout:fixed}
+table.dept th{background:#2c5a1e;color:#fff;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:6px 6px;text-align:center;line-height:1.25}
+table.dept th.l{text-align:left}
+table.dept td{padding:4px 6px;border-bottom:1px solid #e3e9d8;text-align:center;vertical-align:middle}
+table.dept td.lft{text-align:left}
+table.dept tr:nth-child(even) td{background:#fbfdf7}
+table.dept .otd{font-weight:900;font-size:15px}
+.c-big{font-weight:800;font-size:17px}
+.c-sub{font-weight:700;font-size:12px;white-space:nowrap}
+.cell-good{background:#e0f4e6!important;color:#127a37}
+.cell-bad{background:#fbd9d4!important;color:#a92a1c}
+.cell-warn{background:#fdf3c8!important;color:#8a5a00}
+.cell-crit{background:#e8a79e!important;color:#7c1300;font-weight:900}
+.cell-ok{background:#dcf2e1!important;color:#0e6a2c;font-weight:800}
+tr.tot td{background:#d9ecb9!important;font-weight:900;border-top:2.5px solid #2c5a1e;font-size:14px}
+.kpi-pair{display:inline-flex;align-items:center;gap:4px}
+.kb{display:inline-flex;min-width:22px;height:21px;padding:0 5px;border-radius:5px;background:#e3ead9;color:#3c4b32;font-weight:800;font-size:12px;align-items:center;justify-content:center}
+.kb.cur{background:#2c5a1e;color:#fff}
+.kb-arrow{color:#66756b;font-weight:800}
+.pill2{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.p-ok{background:#d5f0dd;color:#0e6a2c}.p-warn{background:#fdf0c2;color:#8a5a00}.p-crit{background:#f6c6bd;color:#a91f0c}
+tr.st-crit td:first-child{box-shadow:inset 5px 0 0 #b91c1c}
+tr.st-warn td:first-child{box-shadow:inset 5px 0 0 #d97706}
+tr.st-ok td:first-child{box-shadow:inset 5px 0 0 #16a34a}
+.slide-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1d3a12;color:#d9ecc3;padding:7px 18px;font-size:12px}
+.chips{display:flex;gap:8px;flex-wrap:nowrap}
+.schip{display:inline-flex;align-items:center;gap:6px;background:#284a1d;border:1px solid #41602f;border-radius:8px;padding:3px 10px;font-size:11.5px;font-weight:700;color:#eaf6da;white-space:nowrap}
+.schip b{color:#ffd76e}
+.schip.ok{color:#a8e6b0}.schip.bad{color:#ffc4b8}
+.foot-meta{font-size:9.5px;color:#8fb478;white-space:nowrap}
+@media print{body.theme-d{background:#fff;overflow:visible}.slide{box-shadow:none}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+.rank{display:block;font-size:9px;font-weight:800;letter-spacing:.04em;margin-top:1px}
+.rank-top{color:#0e6a2c}.rank-bot{color:#c22e1f}.rank-mid{color:#5d6b55}.rank-na{color:#c3ccba}
+table.dept{font-size:12.5px}
+table.dept th{font-size:8.5px;padding:5px 4px}
+table.dept td{padding:3px 4px}
+.pct-cell{font-weight:800;font-size:14px;white-space:nowrap}
+.h3-ranks{color:#3a5a28;font-weight:800}
+</style>
+</head>
+<body>
+<div class="fit"><div class="slide" id="slide">
+  <header class="slide-head">
+    <div class="l">
+      <div class="badge">075</div>
+      <div><div class="shop">Владивосток · Адресное хранение (АХ)</div>
+      <div class="region">Регион 8 · отделы 1–15 · магазин 075</div></div>
+    </div>
+    <div class="r"><div class="today">08.12.2026<span>данные на сегодня · Δ к 07.12.2026</span></div></div>
+  </header>
+  <main class="slide-body">
+    <section class="panel-x"><h3>Сводка по магазину <span class="h3-note">ИТОГО 15 отделов · 07.12 → 08.12</span></h3>
+      <div style="padding:8px 10px 10px;overflow:auto"><table class="sum">
+<thead><tr><th>Показатель (ИТОГО)</th><th>07.12</th><th>08.12</th><th>Δ</th></tr></thead>
+<tbody><tr><td>Артикулов в запасе</td><td class="n">40 466</td><td class="n">40 456</td><td class="d d-flat">−10</td></tr><tr><td>· должны иметь адрес</td><td class="n">37 404</td><td class="n">37 376</td><td class="d d-flat">−28</td></tr><tr><td>К-адрес, шт</td><td class="n">36 747</td><td class="n">36 711</td><td class="d d-flat">−36</td></tr><tr class="hi"><td>Имеют К-адрес, %</td><td class="n">98,24 %</td><td class="n">98,22 %</td><td class="d d-bad">−0,02</td></tr><tr class="hi"><td>Без К-адресов</td><td class="n">656</td><td class="n">663</td><td class="d d-bad">+7</td></tr><tr><td>· из них Z-адрес</td><td class="n">12 129</td><td class="n">12 099</td><td class="d d-flat">−30</td></tr><tr><td>Недост. вместимость</td><td class="n">26</td><td class="n">25</td><td class="d d-good">−1</td></tr><tr><td>Аномалии Z</td><td class="n">29</td><td class="n">19</td><td class="d d-good">−10</td></tr><tr class="hi"><td>Неучтённый товар, шт</td><td class="n">36 468</td><td class="n">38 464</td><td class="d d-bad">+1 996</td></tr><tr><td>Доля неучт. товаров</td><td class="n">1,43 %</td><td class="n">1,51 %</td><td class="d d-bad">+0,08</td></tr><tr class="hi"><td>KPI всего, баллов (из 75)</td><td class="n">60</td><td class="n">61</td><td class="d d-good">+1</td></tr><tr><td>KPI средний (из 5)</td><td class="n">4,00</td><td class="n">4,07</td><td class="d d-good">+0,07</td></tr></tbody></table></div>
+    </section>
+    <section class="panel-x"><h3>По отделам <span class="h3-note">Δ 07.12→08.12 · <span class="h3-ranks">в файле только магазин 075 — ранги по стране н/д</span></span></h3>
+      <div style="padding:6px 8px 8px;overflow:auto"><table class="dept">
+<thead><tr>
+<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI 07.12→08.12</th><th>Имеют<br>К-адрес, %</th><th>Доля<br>неучт., %</th><th>Статус</th>
+</tr></thead>
+<tbody><tr class="st-ok">
+<td class="lft otd">1</td>
+<td class="cell-warn"><b>9</b>&nbsp;<span class="c-sub d-bad">(+3)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>3</b>&nbsp;<span class="c-sub d-good">(−2)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>4 311</b>&nbsp;<span class="c-sub d-good">(−522)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">2</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99,3<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">1,50<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-warn">
+<td class="lft otd">2</td>
+<td class="cell-bad"><b>42</b>&nbsp;<span class="c-sub d-bad">(+12)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>4 530</b>&nbsp;<span class="c-sub d-bad">(+25)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">96,6<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">4,33<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-warn">вним.</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">3</td>
+<td class="cell-good"><b>44</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−4)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1 036</b>&nbsp;<span class="c-sub d-bad">(+145)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">98,5<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,55<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">4</td>
+<td class="cell-good"><b>27</b>&nbsp;<span class="c-sub d-good">(−5)</span><span class="rank rank-na">н/д</span></td>
+<td class=""><b>3</b>&nbsp;<span class="c-sub d-flat">(0)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-bad"><b>6 684</b>&nbsp;<span class="c-sub d-bad">(+1 708)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99,4<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">2,58<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">5</td>
+<td class="cell-good"><b>2</b>&nbsp;<span class="c-sub d-good">(−8)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>2 548</b>&nbsp;<span class="c-sub d-good">(−1 056)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99,9<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">1,24<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-crit">
+<td class="lft otd">6</td>
+<td class="cell-bad"><b>57</b>&nbsp;<span class="c-sub d-bad">(+6)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>2</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1 683</b>&nbsp;<span class="c-sub d-bad">(+275)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">3</span><span class="kb-arrow">→</span><span class="kb cur">2</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">89,3<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">2,59<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-crit">крит.</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">7</td>
+<td class="cell-good"><b>42</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>2</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>131</b>&nbsp;<span class="c-sub d-good">(−18)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">98,3<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,32<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">8</td>
+<td class=""><b>1</b>&nbsp;<span class="c-sub d-flat">(0)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>1 715</b>&nbsp;<span class="c-sub d-good">(−101)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">100,0<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,82<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-warn">
+<td class="lft otd">9</td>
+<td class="cell-bad"><b>10</b>&nbsp;<span class="c-sub d-bad">(+6)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-bad"><b>3 756</b>&nbsp;<span class="c-sub d-bad">(+1 795)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99,8<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">1,19<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-warn">вним.</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">10</td>
+<td class="cell-good"><b>15</b>&nbsp;<span class="c-sub d-good">(−2)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>2</b>&nbsp;<span class="c-sub d-good">(−2)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>2 841</b>&nbsp;<span class="c-sub d-good">(−484)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99,7<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,74<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">11</td>
+<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>1</b>&nbsp;<span class="c-sub d-good">(−6)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>107</b>&nbsp;<span class="c-sub d-good">(−127)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">100,0<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,06<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">12</td>
+<td class="cell-good"><b>0</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class=""><b>0</b>&nbsp;<span class="c-sub d-flat">(0)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1 665</b>&nbsp;<span class="c-sub d-bad">(+618)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">5</span><span class="kb-arrow">→</span><span class="kb cur">4</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">100,0<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">1,04<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-ok">
+<td class="lft otd">13</td>
+<td class="cell-good"><b>13</b>&nbsp;<span class="c-sub d-good">(−6)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>1</b>&nbsp;<span class="c-sub d-good">(−1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>548</b>&nbsp;<span class="c-sub d-good">(−301)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">4</span><span class="kb-arrow">→</span><span class="kb cur">5</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">99,4<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">0,75<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-ok">норма</span></td>
+</tr><tr class="st-crit">
+<td class="lft otd">14</td>
+<td class="cell-good"><b>307</b>&nbsp;<span class="c-sub d-good">(−2)</span><span class="rank rank-na">н/д</span></td>
+<td class=""><b>1</b>&nbsp;<span class="c-sub d-flat">(0)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-good"><b>5 775</b>&nbsp;<span class="c-sub d-good">(−51)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">2</span><span class="kb-arrow">→</span><span class="kb cur">2</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">54,9<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">10,33<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-crit">крит.</span></td>
+</tr><tr class="st-crit">
+<td class="lft otd">15</td>
+<td class="cell-bad"><b>94</b>&nbsp;<span class="c-sub d-bad">(+7)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1</b>&nbsp;<span class="c-sub d-bad">(+1)</span><span class="rank rank-na">н/д</span></td>
+<td class="cell-warn"><b>1 134</b>&nbsp;<span class="c-sub d-bad">(+90)</span><span class="rank rank-na">н/д</span></td>
+<td><span class="kpi-pair"><span class="kb">3</span><span class="kb-arrow">→</span><span class="kb cur">3</span></span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">86,9<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td class="pct-cell">2,90<span class="c-sub">&nbsp;%</span><span class="rank rank-na">н/д</span></td>
+<td><span class="pill2 p-crit">крит.</span></td>
+</tr></tbody><tfoot><tr class="tot">
+<td class="lft">ИТОГО</td>
+<td>663 <span class="c-sub d-bad">(+7)</span></td>
+<td>19 <span class="c-sub d-good">(−10)</span></td>
+<td>38 464 <span class="c-sub d-bad">(+1 996)</span></td>
+<td class="c-sub">60 → 61</td>
+<td class="c-sub">98,2 %</td>
+<td class="c-sub">1,51 %</td>
+<td></td>
+</tr></tfoot></table></div>
+    </section>
+  </main>
+  <footer class="slide-foot">
+    <div class="chips"><span class="schip bad">▲ без К-адресов <b>663</b> (+7)</span><span class="schip bad">▲ неучтённый <b>38 464</b> шт (+1 996, +5,5%)</span><span class="schip ok">▼ аномалии Z <b>19</b> (−10)</span><span class="schip">● отдел 14: К-адрес <b>54,9 %</b> · крит.</span><span class="schip">KPI <b>61/75</b> (+1)</span></div>
+    <div class="foot-meta">Вся страна АХ 08.12.2026.xlsx · 08.12.2026 23:45 · Примененные фильтры: Магазин № является 75 · 1/1</div>
+  </footer>
+</div></div>
+<script>
+(function(){
+  var slide=document.getElementById('slide');
+  function fit(){
+    var s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    slide.style.transform='scale('+s+')';
+  }
+  window.addEventListener('resize', fit); fit();
+})();
+</script>
+</body>
+</html>
