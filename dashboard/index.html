@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>АХ · Варианты дашборда · 08.12.2026</title>
+<style>
+body{font-family:"Segoe UI",Arial,sans-serif;background:#eef1f6;color:#1c2733}
+.hub{max-width:1100px;margin:0 auto;padding:34px 20px}
+.hub .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#0f766e;font-weight:800}
+.hub h1{font-size:28px;margin:6px 0 4px}
+.hub p.lead{color:#5b6b84;font-size:14px;max-width:760px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+@media(max-width:1000px){.cards{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e2e7ef;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 1px 4px rgba(16,29,51,.07);transition:transform .15s, box-shadow .15s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(16,29,51,.16)}
+.thumb{height:150px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;letter-spacing:.03em}
+.thumb-a{background:linear-gradient(135deg,#3f8f2f,#92d050);color:#fff}
+.thumb-b{background:linear-gradient(135deg,#101d33,#0f766e);color:#7df0dd}
+.thumb-c{background:#070d1a;color:#22d3ee;border-bottom:2px solid #22d3ee}
+.card .body{padding:16px 18px}
+.card h2{font-size:17px;margin-bottom:6px}
+.card p{font-size:12px;color:#5b6b84;line-height:1.5;min-height:54px}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:#eef2f7;color:#41556f;border-radius:6px;padding:3px 8px}
+.howto{margin-top:26px;background:#101d33;color:#cdd8f0;border-radius:14px;padding:16px 20px;font-size:12.5px;line-height:1.6}
+.howto code{background:#1f2c48;border-radius:6px;padding:1px 7px;color:#7df0dd;font-size:11.5px}
+.howto .t{color:#7df0dd;font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.12em;margin-bottom:6px}
+</style></head><body><div class="hub">
+  <div class="eyebrow">АХ · Адресная программа · магазин 075 Владивосток</div>
+  <h1>Аш — дашборд за 08.12.2026: три варианта оформления</h1>
+  <p class="lead">Все три варианта построены на одних и тех же данных: 08.12.2026 в сравнении с 07.12.2026 (динамика ко вчерашнему дню). Отличия — подача: печать/отчёт, управленческая панель или ТВ-экран. Откройте каждый, выберите лучший.</p>
+  <div class="cards">
+    <a class="card" href="variant-a.html">
+      <div class="thumb thumb-a">A</div>
+      <div class="body">
+        <h2>A · Отчёт АХ (печатный)</h2>
+        <p>Классический отчёт в стиле вашего Excel: сводка итогов, таблица по отделам с Δ к 07.12, график «без К-адресов», блок «Зоны внимания». Формат A4, альбомная, можно печатать/сохранять в PDF.</p>
+        <div class="tagrow"><span class="tag">Печать A4</span><span class="tag">Как в Excel</span><span class="tag">Моно-таблица</span></div>
+      </div>
+    </a>
+    <a class="card" href="variant-b.html">
+      <div class="thumb thumb-b">B</div>
+      <div class="body">
+        <h2>B · Executive Dashboard</h2>
+        <p>Светлая управленческая панель: 6 KPI-карточек вверху, полоса критичных сигналов, графики «покрытие К-адресами %» и «неучтённый товар», полная таблица и колонка «Зоны внимания» справа.</p>
+        <div class="tagrow"><span class="tag">Руководству</span><span class="tag">Карточки + графики</span><span class="tag">Светлая тема</span></div>
+      </div>
+    </a>
+    <a class="card" href="variant-c.html">
+      <div class="thumb thumb-c">C</div>
+      <div class="body">
+        <h2>C · ТВ-панель (тёмная)</h2>
+        <p>Контрастная тёмная панель для экрана в операционной: крупные неоновые KPI, пульс «live», «Топ проблем» крупным текстом, таблица по отделам внизу. Читается с 3–5 метров.</p>
+        <div class="tagrow"><span class="tag">ТВ / большой экран</span><span class="tag">Тёмная тема</span><span class="tag">Крупные цифры</span></div>
+      </div>
+    </a>
+  </div>
+  <div class="howto">
+    <div class="t">Как обновлять завтра</div>
+    1. Заливаете в репозиторий файл <code>Данные из АХ 09.12.2026 ….xlsx</code><br>
+    2. Запускаете: <code>python3 dashboard/build_dashboard.py "Данные из АХ 09.12.2026 ….xlsx"</code><br>
+    3. Прошлый день (08.12) подхватывается автоматически из «1 адреска. основной дашборд.xlsx» — динамика посчитается сама.<br>
+    <span style="opacity:.75">Сформировано 08.12.2026 06:27 · Источник данных: Данные из АХ 08.12.2026 файл, который буду кидать каждый день..xlsx</span>
+  </div>
+</div></body></html>

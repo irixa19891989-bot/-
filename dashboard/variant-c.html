@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>АХ · ТВ-панель · 08.12.2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--good:#1e7e34;--bad:#c0392b;--warn:#b45309;--flat:#64748b}
+body{font-family:"Segoe UI",Arial,sans-serif;background:#eee;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wrap-pad{max-width:1280px;margin:0 auto;padding:18px}
+h1,h2,h3{line-height:1.2}
+.small{font-size:11px;color:var(--muted)}
+/* ============ общие элементы ============ */
+.delta{font-weight:700;white-space:nowrap}
+.delta.good{color:var(--good)}.delta.bad{color:var(--bad)}.delta.flat{color:var(--flat);font-weight:600}
+.sub{font-size:10.5px;color:var(--muted);font-weight:600}
+.sub.good{color:var(--good)}.sub.bad{color:var(--bad)}.sub.flat{color:var(--flat)}
+.lim{font-size:9px;color:var(--muted)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.pill-ok{background:#e3f5e8;color:#1e7e34}.pill-warn{background:#fdeecd;color:#b45309}.pill-crit{background:#fdd9d9;color:#b91c1c}
+.kpi-badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 6px;border-radius:6px;background:#e2e8f0;color:#334155;font-weight:800;font-size:12px}
+.kpi-badge.cur{background:var(--accent,#0f766e);color:#fff}
+.kpi-arrow{margin:0 6px;color:var(--muted);font-weight:700}
+.c-otdel{font-weight:800;text-align:center}
+.c-kpi{text-align:center;white-space:nowrap}
+table.dash{width:100%;border-collapse:collapse;font-size:12px}
+table.dash th{padding:8px 8px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:2px solid var(--line)}
+table.dash td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.dash tbody tr:nth-child(even){background:var(--zebra)}
+tr.totals td{font-weight:800;background:var(--totalbg)!important;border-top:2px solid var(--accent)}
+tr.st-crit td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+tr.st-warn td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
+tr.st-ok td:first-child{box-shadow:inset 4px 0 0 var(--good)}
+.chart{width:100%;height:auto}
+.lbl{font-size:11px;fill:var(--muted);font-weight:700}
+.val{font-size:10.5px;fill:var(--ink);font-weight:600}
+.bar-bad{fill:#e05252}.bar-good{fill:#37a35c}.bar-flat{fill:#b9c4cf}
+.track{fill:var(--track)}
+.cov-ok{fill:#2f9e57}.cov-warn{fill:#e0a63a}.cov-crit{fill:#e05252}
+.bar-prev{fill:#b6c2cf}.bar-cur{fill:var(--accent)}
+.refline{stroke:var(--muted);stroke-width:1.5;opacity:.8}
+.reftext{font-size:9.5px;fill:var(--muted);font-weight:700}
+.ins-list{list-style:none}
+.ins-list li{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:10px;margin-bottom:6px;background:var(--chip);border-left:4px solid transparent;font-size:12px;line-height:1.45}
+.ins-list li.crit,.ins-list li.bad{border-left-color:var(--bad)}
+.ins-list li.warn{border-left-color:var(--warn)}
+.ins-list li.ok{border-left-color:var(--good)}
+.ins-ico{flex:0 0 auto;font-weight:900;width:18px;text-align:center}
+.ins-list li.crit .ins-ico,.ins-list li.bad .ins-ico{color:var(--bad)}
+.ins-list li.warn .ins-ico{color:var(--warn)}
+.ins-list li.ok .ins-ico{color:var(--good)}
+.foot{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+
+body.theme-c{background:#070d1a;color:#e8eefc;--ink:#e8eefc;--muted:#8ba0c6;--line:#1f2c48;--zebra:#101a33;--totalbg:#132448;--accent:#22d3ee;--track:#16233f;--chip:#101a33;--good:#34d399;--bad:#fb7185;--warn:#fbbf24;--flat:#7c8db5}
+.theme-c .c-head{border-bottom:1px solid #1f2c48;background:linear-gradient(180deg,#0c1428,#070d1a)}
+.theme-c .c-head-in{max-width:1500px;margin:0 auto;padding:14px 26px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.live{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#7df0dd;font-weight:800}
+.live-dot{width:11px;height:11px;border-radius:50%;background:#34d399;box-shadow:0 0 12px #34d399;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.82)}}
+.theme-c .c-title{font-size:17px;font-weight:800;letter-spacing:.05em;color:#fff}
+.theme-c .c-sub{font-size:11px;color:#8ba0c6}
+.theme-c .c-dates{text-align:right;font-variant-numeric:tabular-nums}
+.theme-c .c-dates .now{font-size:30px;font-weight:900;color:#22d3ee;text-shadow:0 0 22px rgba(34,211,238,.45)}
+.theme-c .c-dates .cmp{font-size:11px;color:#8ba0c6}
+.theme-c .c-wrap{max-width:1500px;margin:0 auto;padding:16px 22px 20px}
+.theme-c .c-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+@media(max-width:1200px){.theme-c .c-tiles{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.theme-c .c-tiles{grid-template-columns:repeat(2,1fr)}}
+.theme-c .kpi-card{background:linear-gradient(160deg,#0e1730,#0b1226);border:1px solid #1f2c48;border-radius:16px;box-shadow:0 0 0 1px rgba(34,211,238,.04),0 6px 22px rgba(0,0,0,.45)}
+.theme-c .kpi-value{color:#fff;font-size:26px;text-shadow:0 0 18px rgba(125,240,221,.25)}
+.theme-c .kpi-label{color:#8ba0c6}
+.theme-c .c-mid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:14px 0}
+@media(max-width:1050px){.theme-c .c-mid{grid-template-columns:1fr}}
+.c-panel{background:#0e1730;border:1px solid #1f2c48;border-radius:16px;padding:16px}
+.c-panel h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7df0dd;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #1f2c48}
+.theme-c .ins-list li{background:#101a33;color:#cdd8f0;font-size:12.5px}
+.theme-c table.dash{font-size:11px;color:#cdd8f0}
+.theme-c table.dash th{color:#8ba0c6;border-bottom-color:#1f2c48;background:#0c1428}
+.theme-c table.dash td{border-bottom-color:#16223e}
+.theme-c table.dash tbody tr:nth-child(even){background:#0f1830}
+.theme-c .pill-ok{background:#0f2b1e;color:#34d399}.theme-c .pill-warn{background:#2b2210;color:#fbbf24}.theme-c .pill-crit{background:#2e1220;color:#fb7185}
+.theme-c .kpi-badge{background:#1c2a48;color:#cdd8f0}.theme-c .kpi-badge.cur{background:#22d3ee;color:#032830}
+.theme-c .bar-bad{fill:#fb7185}.theme-c .bar-good{fill:#34d399}.theme-c .bar-flat{fill:#3a4a70}
+.theme-c .track{fill:#16233f}.theme-c .cov-ok{fill:#22c55e}.theme-c .cov-warn{fill:#fbbf24}.theme-c .cov-crit{fill:#fb7185}
+.theme-c .bar-prev{fill:#31405f}.theme-c .bar-cur{fill:#22d3ee}
+.theme-c .val{fill:#dbe6ff}.theme-c .lbl{fill:#8ba0c6}.theme-c .refline{stroke:#8ba0c6}.theme-c .reftext{fill:#8ba0c6}
+.theme-c tr.st-crit td:first-child{box-shadow:inset 4px 0 0 #fb7185}
+.theme-c tr.st-warn td:first-child{box-shadow:inset 4px 0 0 #fbbf24}
+.theme-c tr.st-ok td:first-child{box-shadow:inset 4px 0 0 #34d399}
+.theme-c tr.totals td{background:#132448!important;border-top-color:#22d3ee;color:#fff}
+</style>
+</head>
+<body>
+<header class="c-head"><div class="c-head-in">
+  <div class="live"><span class="live-dot"></span>АХ · Операционная панель</div>
+  <div style="text-align:center"><div class="c-title">МАГАЗИН 075 · ВЛАДИВОСТОК</div><div class="c-sub">Регион 8 · отделы 1–15 · адресное хранение</div></div>
+  <div class="c-dates"><div class="now">08.12.2026</div><div class="cmp">динамика к 07.12.2026</div></div>
+</div></header>
+<main class="c-wrap">
+  <div class="c-tiles">
+<div class="kpi-card tone-neutral">
+  <div class="kpi-label">Артикулов в запасе</div>
+  <div class="kpi-value">40 456</div>
+  <div class="kpi-delta"><span class="delta bad">▼ −10</span><span class="kpi-hint">было 40 466</span></div>
+  
+</div>
+<div class="kpi-card tone-neutral">
+  <div class="kpi-label">Имеют К-адрес</div>
+  <div class="kpi-value">98,22 %</div>
+  <div class="kpi-delta"><span class="delta bad">▼ −0,02 п.п.</span><span class="kpi-hint">было 98,24 %</span></div>
+  
+</div>
+<div class="kpi-card tone-bad">
+  <div class="kpi-label">Артикулов без К-адресов</div>
+  <div class="kpi-value">663</div>
+  <div class="kpi-delta"><span class="delta bad">▲ +7</span><span class="kpi-hint">было 656</span></div>
+  
+</div>
+<div class="kpi-card tone-good">
+  <div class="kpi-label">Аномалии Z</div>
+  <div class="kpi-value">19</div>
+  <div class="kpi-delta"><span class="delta good">▼ −10</span><span class="kpi-hint">было 29</span></div>
+  
+</div>
+<div class="kpi-card tone-bad">
+  <div class="kpi-label">Неучтённый товар, шт</div>
+  <div class="kpi-value">38 464</div>
+  <div class="kpi-delta"><span class="delta bad">▲ +1 996</span><span class="kpi-hint">было 36 468 · +5,5%</span></div>
+  
+</div>
+<div class="kpi-card tone-good">
+  <div class="kpi-label">Выполнено KPI</div>
+  <div class="kpi-value">61<span style='font-size:15px;color:var(--muted)'> / 75</span></div>
+  <div class="kpi-delta"><span class="delta good">▲ +1</span><span class="kpi-hint">средний 4,07 из 5</span></div>
+  
+</div>
+  </div>
+  <div class="c-mid">
+    <section class="c-panel"><h3>Покрытие К-адресами · %</h3>
+      <svg class="chart" viewBox="0 0 640 382" role="img"><text x="38" y="17.0" class="lbl" text-anchor="end" dominant-baseline="middle">1</text><rect x="46" y="4" width="528" height="15" rx="3" class="track"/><rect x="46" y="4" width="524.2" height="15" rx="3" class="cov-ok"/><text x="582" y="17,0" class="val" dominant-baseline="middle">99,3</text><text x="38" y="41.0" class="lbl" text-anchor="end" dominant-baseline="middle">2</text><rect x="46" y="28" width="528" height="15" rx="3" class="track"/><rect x="46" y="28" width="510.0" height="15" rx="3" class="cov-warn"/><text x="582" y="41,0" class="val" dominant-baseline="middle">96,6</text><text x="38" y="65.0" class="lbl" text-anchor="end" dominant-baseline="middle">3</text><rect x="46" y="52" width="528" height="15" rx="3" class="track"/><rect x="46" y="52" width="520.0" height="15" rx="3" class="cov-ok"/><text x="582" y="65,0" class="val" dominant-baseline="middle">98,5</text><text x="38" y="89.0" class="lbl" text-anchor="end" dominant-baseline="middle">4</text><rect x="46" y="76" width="528" height="15" rx="3" class="track"/><rect x="46" y="76" width="524.6" height="15" rx="3" class="cov-ok"/><text x="582" y="89,0" class="val" dominant-baseline="middle">99,4</text><text x="38" y="113.0" class="lbl" text-anchor="end" dominant-baseline="middle">5</text><rect x="46" y="100" width="528" height="15" rx="3" class="track"/><rect x="46" y="100" width="527.3" height="15" rx="3" class="cov-ok"/><text x="582" y="113,0" class="val" dominant-baseline="middle">99,9</text><text x="38" y="137.0" class="lbl" text-anchor="end" dominant-baseline="middle">6</text><rect x="46" y="124" width="528" height="15" rx="3" class="track"/><rect x="46" y="124" width="471.4" height="15" rx="3" class="cov-crit"/><text x="582" y="137,0" class="val" dominant-baseline="middle">89,3</text><text x="38" y="161.0" class="lbl" text-anchor="end" dominant-baseline="middle">7</text><rect x="46" y="148" width="528" height="15" rx="3" class="track"/><rect x="46" y="148" width="519.0" height="15" rx="3" class="cov-ok"/><text x="582" y="161,0" class="val" dominant-baseline="middle">98,3</text><text x="38" y="185.0" class="lbl" text-anchor="end" dominant-baseline="middle">8</text><rect x="46" y="172" width="528" height="15" rx="3" class="track"/><rect x="46" y="172" width="527.8" height="15" rx="3" class="cov-ok"/><text x="582" y="185,0" class="val" dominant-baseline="middle">100,0</text><text x="38" y="209.0" class="lbl" text-anchor="end" dominant-baseline="middle">9</text><rect x="46" y="196" width="528" height="15" rx="3" class="track"/><rect x="46" y="196" width="526.9" height="15" rx="3" class="cov-ok"/><text x="582" y="209,0" class="val" dominant-baseline="middle">99,8</text><text x="38" y="233.0" class="lbl" text-anchor="end" dominant-baseline="middle">10</text><rect x="46" y="220" width="528" height="15" rx="3" class="track"/><rect x="46" y="220" width="526.5" height="15" rx="3" class="cov-ok"/><text x="582" y="233,0" class="val" dominant-baseline="middle">99,7</text><text x="38" y="257.0" class="lbl" text-anchor="end" dominant-baseline="middle">11</text><rect x="46" y="244" width="528" height="15" rx="3" class="track"/><rect x="46" y="244" width="528.0" height="15" rx="3" class="cov-ok"/><text x="582" y="257,0" class="val" dominant-baseline="middle">100,0</text><text x="38" y="281.0" class="lbl" text-anchor="end" dominant-baseline="middle">12</text><rect x="46" y="268" width="528" height="15" rx="3" class="track"/><rect x="46" y="268" width="528.0" height="15" rx="3" class="cov-ok"/><text x="582" y="281,0" class="val" dominant-baseline="middle">100,0</text><text x="38" y="305.0" class="lbl" text-anchor="end" dominant-baseline="middle">13</text><rect x="46" y="292" width="528" height="15" rx="3" class="track"/><rect x="46" y="292" width="524.9" height="15" rx="3" class="cov-ok"/><text x="582" y="305,0" class="val" dominant-baseline="middle">99,4</text><text x="38" y="329.0" class="lbl" text-anchor="end" dominant-baseline="middle">14</text><rect x="46" y="316" width="528" height="15" rx="3" class="track"/><rect x="46" y="316" width="289.6" height="15" rx="3" class="cov-crit"/><text x="582" y="329,0" class="val" dominant-baseline="middle">54,9</text><text x="38" y="353.0" class="lbl" text-anchor="end" dominant-baseline="middle">15</text><rect x="46" y="340" width="528" height="15" rx="3" class="track"/><rect x="46" y="340" width="458.8" height="15" rx="3" class="cov-crit"/><text x="582" y="353,0" class="val" dominant-baseline="middle">86,9</text><line x1="547.6" y1="0" x2="547.6" y2="366" class="refline" stroke-dasharray="5 4"/><text x="547.6" y="378" class="reftext" text-anchor="middle">цель 95%</text></svg>
+      <div class="small" style="color:#8ba0c6;margin-top:6px">Цель 95% · красное &lt; 90% · жёлтое &lt; 97% · зелёное ≥ 97%</div>
+    </section>
+    <aside class="c-panel"><h3>Топ проблем</h3>
+      <ul class="ins-list"><li class="crit"><span class="ins-ico">✖</span><span>Отдел 6: К-адрес только у 89,3 % артикулов (475 из 532). Вчера было 90,3 % — ситуация критичная.</span></li>
+<li class="crit"><span class="ins-ico">✖</span><span>Отдел 14: К-адрес только у 54,9 % артикулов (373 из 680). Вчера было 54,7 % — ситуация критичная.</span></li>
+<li class="crit"><span class="ins-ico">✖</span><span>Отдел 15: К-адрес только у 86,9 % артикулов (623 из 717). Вчера было 87,8 % — ситуация критичная.</span></li>
+<li class="bad"><span class="ins-ico">▼</span><span>Без К-адресов по магазину: 656 → 663 (+7). Худшая динамика — отдел 2 (+12).</span></li>
+<li class="bad"><span class="ins-ico">▼</span><span>Неучтённый товар: 36 468 → 38 464 шт (+1 996, +5,5%).</span></li>
+<li class="bad"><span class="ins-ico">▼</span><span>Лимит НТ превышен в 8 из 15 отделов (38 464 шт против лимита 26 677 шт, ×1.44).</span></li>
+<li class="bad"><span class="ins-ico">▼</span><span>Отдел 6: KPI снизился 3 → 2 из 5.</span></li>
+<li class="bad"><span class="ins-ico">▼</span><span>Отдел 12: KPI снизился 5 → 4 из 5.</span></li></ul>
+      <h3 style="margin-top:14px">Что улучшилось</h3>
+      <ul class="ins-list"><li class="ok"><span class="ins-ico">▲</span><span>Аномалии Z: 29 → 19 (−10) — улучшение.</span></li>
+<li class="ok"><span class="ins-ico">▲</span><span>Отдел 1: KPI вырос 2 → 4 из 5.</span></li>
+<li class="ok"><span class="ins-ico">▲</span><span>Отдел 13: KPI вырос 4 → 5 из 5.</span></li>
+<li class="ok"><span class="ins-ico">▲</span><span>Отдел 5: без К-адресов −8 (10 → 2).</span></li>
+<li class="ok"><span class="ins-ico">▲</span><span>Отдел 13: без К-адресов −6 (19 → 13).</span></li></ul>
+    </aside>
+  </div>
+  <section class="c-panel"><h3>Все отделы · 08.12.2026 к 07.12.2026</h3>
+    <div style="overflow-x:auto"><table class="dash"><thead><tr>
+  <th>Отдел</th><th>Арт.<br>в запасе</th><th>Арт.<br>с К-адресом</th><th>Имеют<br>К-адрес</th>
+  <th>Без<br>К-адресов</th><th>Аномалии<br>Z</th><th>Неучт.<br>товар, шт</th><th>Доля<br>неучт.</th>
+  <th>KPI<br>вчера → сего.</th><th>Статус</th>
+</tr></thead>
+      <tbody>
+<tr class="st-ok">
+  <td class="c-otdel">1</td>
+  <td>1 267</td>
+  <td>1 248</td>
+  <td>99,3 %<div class="sub bad">−0,24 п.п.</div></td>
+  <td>9<div class="sub bad">+3</div></td>
+  <td>3<div class="sub good">−2</div></td>
+  <td>4 311<div class="sub good">+4 311</div><div class="lim">лимит 2 068</div></td>
+  <td>1,5 %</td>
+  <td class="c-kpi"><span class="kpi-badge">2</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">4</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-warn">
+  <td class="c-otdel">2</td>
+  <td>1 530</td>
+  <td>1 188</td>
+  <td>96,6 %<div class="sub bad">−0,94 п.п.</div></td>
+  <td>42<div class="sub bad">+12</div></td>
+  <td>1<div class="sub bad">+1</div></td>
+  <td>4 530<div class="sub bad">+4 530</div><div class="lim">лимит 1 158</div></td>
+  <td>4,3 %</td>
+  <td class="c-kpi"><span class="kpi-badge">4</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">4</span></td>
+  <td><span class="pill pill-warn">внимание</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">3</td>
+  <td>2 939</td>
+  <td>2 873</td>
+  <td>98,5 %<div class="sub good">+0,03 п.п.</div></td>
+  <td>44<div class="sub good">−1</div></td>
+  <td>0<div class="sub good">−4</div></td>
+  <td>1 036<div class="sub bad">+1 036</div><div class="lim">лимит 1 334</div></td>
+  <td>0,6 %</td>
+  <td class="c-kpi"><span class="kpi-badge">5</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">5</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">4</td>
+  <td>4 397</td>
+  <td>4 329</td>
+  <td>99,4 %<div class="sub good">+0,09 п.п.</div></td>
+  <td>27<div class="sub good">−5</div></td>
+  <td>3<div class="sub flat">0</div></td>
+  <td>6 684<div class="sub bad">+6 684</div><div class="lim">лимит 3 155</div></td>
+  <td>2,6 %</td>
+  <td class="c-kpi"><span class="kpi-badge">4</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">4</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">5</td>
+  <td>1 587</td>
+  <td>1 518</td>
+  <td>99,9 %<div class="sub good">+0,52 п.п.</div></td>
+  <td>2<div class="sub good">−8</div></td>
+  <td>1<div class="sub bad">+1</div></td>
+  <td>2 548<div class="sub good">+2 548</div><div class="lim">лимит 1 021</div></td>
+  <td>1,2 %</td>
+  <td class="c-kpi"><span class="kpi-badge">4</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">4</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-crit">
+  <td class="c-otdel">6</td>
+  <td>731</td>
+  <td>475</td>
+  <td>89,3 %<div class="sub bad">−1,02 п.п.</div></td>
+  <td>57<div class="sub bad">+6</div></td>
+  <td>2<div class="sub bad">+1</div></td>
+  <td>1 683<div class="sub bad">+1 683</div><div class="lim">лимит 292</div></td>
+  <td>2,6 %</td>
+  <td class="c-kpi"><span class="kpi-badge">3</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">2</span></td>
+  <td><span class="pill pill-crit">критично</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">7</td>
+  <td>2 729</td>
+  <td>2 427</td>
+  <td>98,3 %<div class="sub good">+0,04 п.п.</div></td>
+  <td>42<div class="sub good">−1</div></td>
+  <td>2<div class="sub bad">+1</div></td>
+  <td>131<div class="sub good">+131</div><div class="lim">лимит 313</div></td>
+  <td>0,3 %</td>
+  <td class="c-kpi"><span class="kpi-badge">5</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">5</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">8</td>
+  <td>2 396</td>
+  <td>2 380</td>
+  <td>100,0 %<div class="sub bad">0,00 п.п.</div></td>
+  <td>1<div class="sub flat">0</div></td>
+  <td>0<div class="sub good">−1</div></td>
+  <td>1 715<div class="sub good">+1 715</div><div class="lim">лимит 2 047</div></td>
+  <td>0,8 %</td>
+  <td class="c-kpi"><span class="kpi-badge">5</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">5</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-warn">
+  <td class="c-otdel">9</td>
+  <td>5 557</td>
+  <td>4 606</td>
+  <td>99,8 %<div class="sub bad">−0,13 п.п.</div></td>
+  <td>10<div class="sub bad">+6</div></td>
+  <td>1<div class="sub bad">+1</div></td>
+  <td>3 756<div class="sub bad">+3 756</div><div class="lim">лимит 6 093</div></td>
+  <td>1,2 %</td>
+  <td class="c-kpi"><span class="kpi-badge">4</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">4</span></td>
+  <td><span class="pill pill-warn">внимание</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">10</td>
+  <td>5 826</td>
+  <td>5 800</td>
+  <td>99,7 %<div class="sub good">+0,02 п.п.</div></td>
+  <td>15<div class="sub good">−2</div></td>
+  <td>2<div class="sub good">−2</div></td>
+  <td>2 841<div class="sub good">+2 841</div><div class="lim">лимит 4 013</div></td>
+  <td>0,7 %</td>
+  <td class="c-kpi"><span class="kpi-badge">5</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">5</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">11</td>
+  <td>2 765</td>
+  <td>2 510</td>
+  <td>100,0 %<div class="sub good">+0,04 п.п.</div></td>
+  <td>0<div class="sub good">−1</div></td>
+  <td>1<div class="sub good">−6</div></td>
+  <td>107<div class="sub good">+107</div><div class="lim">лимит 2 265</div></td>
+  <td>0,1 %</td>
+  <td class="c-kpi"><span class="kpi-badge">5</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">5</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">12</td>
+  <td>4 127</td>
+  <td>4 127</td>
+  <td>100,0 %<div class="sub good">+0,02 п.п.</div></td>
+  <td>0<div class="sub good">−1</div></td>
+  <td>0<div class="sub flat">0</div></td>
+  <td>1 665<div class="sub bad">+1 665</div><div class="lim">лимит 1 313</div></td>
+  <td>1,0 %</td>
+  <td class="c-kpi"><span class="kpi-badge">5</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">4</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-ok">
+  <td class="c-otdel">13</td>
+  <td>2 250</td>
+  <td>2 234</td>
+  <td>99,4 %<div class="sub good">+0,31 п.п.</div></td>
+  <td>13<div class="sub good">−6</div></td>
+  <td>1<div class="sub good">−1</div></td>
+  <td>548<div class="sub good">+548</div><div class="lim">лимит 841</div></td>
+  <td>0,8 %</td>
+  <td class="c-kpi"><span class="kpi-badge">4</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">5</span></td>
+  <td><span class="pill pill-ok">норма</span></td>
+</tr>
+<tr class="st-crit">
+  <td class="c-otdel">14</td>
+  <td>938</td>
+  <td>373</td>
+  <td>54,9 %<div class="sub good">+0,16 п.п.</div></td>
+  <td>307<div class="sub good">−2</div></td>
+  <td>1<div class="sub flat">0</div></td>
+  <td>5 775<div class="sub good">+5 775</div><div class="lim">лимит 342</div></td>
+  <td>10,3 %</td>
+  <td class="c-kpi"><span class="kpi-badge">2</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">2</span></td>
+  <td><span class="pill pill-crit">критично</span></td>
+</tr>
+<tr class="st-crit">
+  <td class="c-otdel">15</td>
+  <td>1 417</td>
+  <td>623</td>
+  <td>86,9 %<div class="sub bad">−0,89 п.п.</div></td>
+  <td>94<div class="sub bad">+7</div></td>
+  <td>1<div class="sub bad">+1</div></td>
+  <td>1 134<div class="sub bad">+1 134</div><div class="lim">лимит 424</div></td>
+  <td>2,9 %</td>
+  <td class="c-kpi"><span class="kpi-badge">3</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">3</span></td>
+  <td><span class="pill pill-crit">критично</span></td>
+</tr>
+      </tbody>
+      <tfoot>
+<tr class="totals">
+  <td>ИТОГО</td>
+  <td>40 456<div class="sub flat">−10</div></td>
+  <td>36 711<div class="sub flat">−36</div></td>
+  <td>98,2 %<div class="sub bad">−0,02 п.п.</div></td>
+  <td>663<div class="sub bad">+7</div></td>
+  <td>19<div class="sub good">−10</div></td>
+  <td>38 464<div class="sub bad">+1 996</div></td>
+  <td>1,5 %<div class="sub bad">+0,08 п.п.</div></td>
+  <td class="c-kpi"><span class="kpi-badge">60</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">61</span></td>
+  <td></td>
+</tr>
+      </tfoot>
+    </table></div>
+  </section>
+  <footer class="foot" style="border-color:#1f2c48"><span>Источник: «Данные из АХ 08.12.2026 файл, который буду кидать каждый день..xlsx» (текущий день) + «1 адреска. основной дашборд.xlsx» (история) · Магазин 075 Владивосток · Регион 8 · сформировано 08.12.2026 06:27</span><span>Версия C · ТВ / тёмная тема</span></footer>
+</main>
+</body>
+</html>

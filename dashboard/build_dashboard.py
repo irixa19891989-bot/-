@@ -1,0 +1,965 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Генератор дашборда «Адресная программа / АХ» для магазина 075 Владивосток (Регион 8).
+
+Источники:
+  1) Ежедневный файл АХ («Данные из АХ DD.MM.YYYY ….xlsx») — данные текущего дня.
+  2) «1 адреска. основной дашборд.xlsx» — история; прошлый день берём из ПОСЛЕДНЕГО
+     сырого блока (колонки A..Q), который всегда содержит свежайшие данные.
+
+Использование:
+  python3 dashboard/build_dashboard.py "Данные из АХ 08.12.2026 файл….xlsx"
+  python3 dashboard/build_dashboard.py "Данные из АХ 09.12.2026 ….xlsx"   # завтра
+
+Результат: dashboard/variant-a.html, variant-b.html, variant-c.html, index.html
+"""
+import argparse, json, math, re, sys
+from datetime import datetime, date, timedelta
+import openpyxl
+
+MAIN_XLSX = '1 адреска. основной дашборд.xlsx'
+
+# ---------- пары колонок по именам заголовков (устойчиво к порядку колонок) ----------
+COLS = {
+    'отдел':      ['Отдел'],
+    'zapas':      ['Артикулов в запасе'],
+    'dolzhny':    ['Должны иметь адрес'],
+    'kaddr':      ['"Меры"[Артикулов с К-адресом]', 'Артикулов с К-адресом'],
+    'imeut':      ['"Меры"[Имеют К-адрес]', 'Имеют К-адрес'],
+    'bez_ad':     ['Артикулов без К-адресов'],
+    'zaddr':      ['Из них имеют Z-адрес'],
+    'nedost':     ['Артикулов с недостаточной вместимостью'],
+    'nedost_pct': ['Артикулов с недостаточной вместимостью, %'],
+    'anom':       ['Аномалии Z'],
+    'anom_share': ['Доля аномалий Z'],
+    'virt':       ['Кол-во виртуальных адресов'],
+    'neuc':       ['Не учт-й товар, шт.', 'Количество Не учтенный товар'],
+    'neuc_share': ['Доля неучт. товаров'],
+    'kpi':        ['Выполнено KPI из 5'],
+}
+
+def _norm(s):
+    return re.sub(r'\s+', ' ', str(s).strip()).lower() if s is not None else ''
+
+def find_header(ws, max_scan=4000):
+    """Найти строки-заголовки левого блока (колонка A == 'Регион')."""
+    heads = []
+    for i, row in enumerate(ws.iter_rows(max_row=min(ws.max_row, max_scan), values_only=True), 1):
+        if row and _norm(row[0]) == 'регион':
+            heads.append(i)
+    return heads
+
+def read_block(ws, header_row):
+    """Прочитать сырой блок: строки после заголовка до пустой колонки A. Вернуть (rows, header_values)."""
+    hdr = [c.value for c in ws[header_row]]
+    # карта имя->индекс по заголовку
+    col_idx = {}
+    for j, h in enumerate(hdr):
+        n = _norm(h)
+        if n:
+            col_idx.setdefault(n, j)
+    def cidx(names):
+        for n in names:
+            j = col_idx.get(_norm(n))
+            if j is not None:
+                return j
+        return None
+    idx = {k: cidx(v) for k, v in COLS.items()}
+    rows = []
+    r = header_row + 1
+    while r <= ws.max_row:
+        a = ws.cell(row=r, column=1).value
+        if a is None or _norm(a) in ('',):
+            break
+        row = {}
+        for k, j in idx.items():
+            row[k] = ws.cell(row=r, column=j + 1).value if j is not None else None
+        try:
+            row['отдел'] = int(row['отдел'])
+        except Exception:
+            break  # строка итогов / мусор — блок закончился
+        rows.append(row)
+        r += 1
+    return rows, hdr
+
+def read_limits(ws, header_row):
+    """Прочитать правую часть сравнительного блока: лимиты НТ по отделам."""
+    hdr = [c.value for c in ws[header_row]]
+    col_idx = {}
+    for j, h in enumerate(hdr):
+        n = _norm(h)
+        if n:
+            col_idx.setdefault(n, j)
+    j_ot = col_idx.get(_norm('Отдел'))
+    j_lm = col_idx.get(_norm('Не учтенный товар ЛМ'))
+    j_lim = col_idx.get(_norm('Предельно допустимое значение НТ, шт'))
+    lim = {}
+    r = header_row + 1
+    while r <= ws.max_row:
+        v = ws.cell(row=r, column=(j_ot + 1) if j_ot is not None else 1).value
+        try:
+            o = int(v)
+        except Exception:
+            break
+        lim[o] = {
+            'lm': ws.cell(row=r, column=j_lm + 1).value if j_lm is not None else None,
+            'limit': ws.cell(row=r, column=j_lim + 1).value if j_lim is not None else None,
+        }
+        r += 1
+    return lim
+
+def prev_label_from_header(hdr):
+    """Из заголовка правой части вытащить дату сравнения, напр. 'без К-адресов 08.12' -> '08.12'."""
+    dates = []
+    for h in hdr:
+        if h is None:
+            continue
+        m = re.findall(r'(\d{2})\.(\d{2})(?:\.(\d{2,4}))?', str(h))
+        dates += m
+    if dates:
+        return dates[-1]  # (dd, mm[, yy])
+    return None
+
+def parse_daily_date(path):
+    m = re.search(r'(\d{2})\.(\d{2})\.(\d{4})', path)
+    if not m:
+        sys.exit(f'Не удалось распознать дату в имени файла: {path}')
+    d, mm, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    return date(y, mm, d)
+
+def num(v):
+    return float(v) if v is not None else 0.0
+
+def aggregate(rows):
+    s = lambda k: sum(num(r[k]) for r in rows)
+    dol = s('dolzhny') or 1.0
+    tod = {
+        'zapas': s('zapas'), 'dolzhny': s('dolzhny'), 'kaddr': s('kaddr'),
+        'bez_ad': s('bez_ad'), 'zaddr': s('zaddr'), 'nedost': s('nedost'),
+        'anom': s('anom'), 'neuc': s('neuc'), 'kpi_sum': s('kpi'), 'n': len(rows),
+    }
+    tod['imeut'] = tod['kaddr'] / dol
+    tod['kpi_avg'] = tod['kpi_sum'] / max(1, tod['n'])
+    base = sum(num(r['neuc']) / r['neuc_share'] for r in rows
+               if r['neuc'] is not None and r['neuc_share'])
+    tod['neuc_share'] = tod['neuc'] / base if base else None
+    return tod
+
+# ---------- форматирование (ru) ----------
+def fmt_int(v):
+    if v is None: return '—'
+    return f"{v:,.0f}".replace(',', '\u00a0')
+
+def fmt_num1(v):
+    if v is None: return '—'
+    return f"{v:,.1f}".replace(',', '\u00a0').replace('.', ',')
+
+def fmt_pct(v, d=2):
+    if v is None: return '—'
+    return f"{v*100:.{d}f}".replace('.', ',') + ' %'
+
+def fmt_pp(v, d=2):
+    if v is None: return '—'
+    s = f"{abs(v)*100:.{d}f}".replace('.', ',')
+    if abs(v) < 0.000005: return '0,00 п.п.'
+    return ('+' if v > 0 else '−') + s + ' п.п.'
+
+def fmt_delta(v, unit='', d=0):
+    if v is None: return '—'
+    if abs(v) < (0.5 if d == 0 else 0.05): return '0' + (' ' + unit if unit else '')
+    body = f"{abs(v):,.{d}f}".replace(',', '\u00a0').replace('.', ',')
+    return ('+' if v > 0 else '−') + body + ((' ' + unit) if unit else '')
+
+def sign_cls(v, higher_better=True):
+    """css-класс цвета для дельты."""
+    if v is None or abs(v) < 1e-12: return 'flat'
+    good = (v > 0) == higher_better
+    return 'good' if good else 'bad'
+
+def arrow(v, higher_better=True):
+    if v is None or abs(v) < 1e-12: return '→'
+    return '▲' if v > 0 else '▼'
+
+# ---------- дельты метрик ----------
+def deltas(cur, prev):
+    return {
+        'zapas':  cur['zapas']  - prev['zapas'],
+        'dolzhny':cur['dolzhny']- prev['dolzhny'],
+        'kaddr':  cur['kaddr']  - prev['kaddr'],
+        'imeut':  cur['imeut']  - prev['imeut'],
+        'bez_ad': cur['bez_ad'] - prev['bez_ad'],
+        'zaddr':  cur['zaddr']  - prev['zaddr'],
+        'nedost': cur['nedost'] - prev['nedost'],
+        'anom':   cur['anom']   - prev['anom'],
+        'neuc':   cur['neuc']   - prev['neuc'],
+        'neuc_share': (cur['neuc_share'] or 0) - (prev['neuc_share'] or 0),
+        'kpi_sum':cur['kpi_sum']- prev['kpi_sum'],
+        'kpi_avg':cur['kpi_avg']- prev['kpi_avg'],
+    }
+
+def dept_rows(cur_rows, prev_rows):
+    prev = {r['отдел']: r for r in prev_rows}
+    out = []
+    for c in sorted(cur_rows, key=lambda r: r['отдел']):
+        p = prev.get(c['отдел'], {})
+        def g(r, k): return num(r.get(k)) if r else 0.0
+        dol_c, dol_p = g(c, 'dolzhny'), g(p, 'dolzhny')
+        row = {
+            'отдел': c['отдел'],
+            'zapas': g(c, 'zapas'), 'd_zapas': g(c, 'zapas') - g(p, 'zapas'),
+            'dolzhny': dol_c, 'd_dolzhny': dol_c - dol_p,
+            'kaddr': g(c, 'kaddr'), 'd_kaddr': g(c, 'kaddr') - g(p, 'kaddr'),
+            'imeut': g(c, 'imeut'),
+            'imeut_prev': (g(p, 'kaddr') / dol_p) if dol_p else None,
+            'd_imeut': (g(c, 'imeut') - (g(p, 'kaddr') / dol_p if dol_p else 0)),
+            'bez_ad': g(c, 'bez_ad'), 'd_bez_ad': g(c, 'bez_ad') - g(p, 'bez_ad'),
+            'zaddr': g(c, 'zaddr'), 'd_zaddr': g(c, 'zaddr') - g(p, 'zaddr'),
+            'nedost': g(c, 'nedost'), 'd_nedost': g(c, 'nedost') - g(p, 'nedost'),
+            'anom': g(c, 'anom'), 'd_anom': g(c, 'anom') - g(p, 'anom'),
+            'neuc': g(c, 'neuc'), 'd_neuc': g(c, 'neuc') - g(p, 'neuc'),
+            'neuc_share': c.get('neuc_share'), 'neuc_share_prev': p.get('neuc_share'),
+            'kpi': c.get('kpi'), 'kpi_prev': p.get('kpi'),
+        }
+        # статус отдела
+        if row['imeut'] < 0.90 or (row['kpi'] or 5) <= 2:
+            row['status'] = 'crit'
+        elif row['imeut'] < 0.97 or (row['kpi'] or 5) == 3 or row['d_bez_ad'] >= 5:
+            row['status'] = 'warn'
+        else:
+            row['status'] = 'ok'
+        out.append(row)
+    return out
+
+# ---------- SVG-графики ----------
+def svg_diverging(rows, key_delta, label_key, title_w=46, width=560, row_h=26):
+    """Горизонтальная дивергентная диаграмма дельт (красное вправо / зелёное влево)."""
+    data = [(r[label_key], r[key_delta]) for r in rows]
+    max_abs = max((abs(v) for _, v in data), default=1) or 1
+    h = row_h * len(data) + 8
+    mid = title_w + (width - title_w - 40) // 2
+    half = (width - title_w - 40) // 2
+    parts = [f'<svg class="chart" viewBox="0 0 {width} {h}" role="img">']
+    parts.append(f'<line x1="{mid}" y1="0" x2="{mid}" y2="{h}" stroke="currentColor" stroke-opacity=".25"/>')
+    for i, (lab, v) in enumerate(data):
+        y = i * row_h + 4
+        bw = (abs(v) / max_abs) * (half - 10)
+        x = mid if v >= 0 else mid - bw
+        cls = 'bar-bad' if v > 0 else ('bar-good' if v < 0 else 'bar-flat')
+        parts.append(f'<text x="{title_w-8}" y="{y+row_h/2+1}" class="lbl" text-anchor="end" dominant-baseline="middle">{lab}</text>')
+        parts.append(f'<rect x="{x:.1f}" y="{y}" width="{bw:.1f}" height="{row_h-9}" rx="3" class="{cls}"/>')
+        tx = x + bw + 6 if v >= 0 else x - 6
+        anchor = 'start' if v >= 0 else 'end'
+        val = f'+{v:.0f}' if v > 0 else f'{v:.0f}'
+        parts.append(f'<text x="{tx:.1f}" y="{y+row_h/2+1}" class="val" text-anchor="{anchor}" dominant-baseline="middle">{val}</text>')
+    parts.append('</svg>')
+    return ''.join(parts)
+
+def svg_coverage(rows, width=560, row_h=26, title_w=46):
+    """Горизонтальные бары «Имеют К-адрес, %» с линией-референсом 95%."""
+    h = row_h * len(rows) + 22
+    bar_w = width - title_w - 66
+    ref = title_w + bar_w * 0.95
+    parts = [f'<svg class="chart" viewBox="0 0 {width} {h}" role="img">']
+    for i, r in enumerate(rows):
+        y = i * row_h + 4
+        v = r['imeut']
+        bw = bar_w * max(0.0, min(1.0, v))
+        cls = 'cov-crit' if v < 0.90 else ('cov-warn' if v < 0.97 else 'cov-ok')
+        parts.append(f'<text x="{title_w-8}" y="{y+row_h/2+1}" class="lbl" text-anchor="end" dominant-baseline="middle">{r["отдел"]}</text>')
+        parts.append(f'<rect x="{title_w}" y="{y}" width="{bar_w}" height="{row_h-9}" rx="3" class="track"/>')
+        parts.append(f'<rect x="{title_w}" y="{y}" width="{bw:.1f}" height="{row_h-9}" rx="3" class="{cls}"/>')
+        parts.append(f'<text x="{title_w+bar_w+8}" y="{y+row_h/2+1}" class="val" dominant-baseline="middle">{v*100:.1f}</text>'.replace('.', ','))
+    parts.append(f'<line x1="{ref:.1f}" y1="0" x2="{ref:.1f}" y2="{h-16}" class="refline" stroke-dasharray="5 4"/>')
+    parts.append(f'<text x="{ref:.1f}" y="{h-4}" class="reftext" text-anchor="middle">цель 95%</text>')
+    parts.append('</svg>')
+    return ''.join(parts)
+
+def svg_grouped_neuc(rows, width=560, row_h=30, title_w=46):
+    """Сгруппированные бары: неучтённый товар шт, вчера (серый) vs сегодня (акцент)."""
+    data = [(r['отдел'], r['neuc'] - r['d_neuc'], r['neuc']) for r in rows]
+    vmax = max((max(a, b) for _, a, b in data), default=1) or 1
+    h = row_h * len(data) + 26
+    bar_w = width - title_w - 76
+    bh = (row_h - 10) / 2
+    parts = [f'<svg class="chart" viewBox="0 0 {width} {h}" role="img">']
+    for i, (lab, prev, cur) in enumerate(data):
+        y = i * row_h + 5
+        pw, cw = bar_w * prev / vmax, bar_w * cur / vmax
+        parts.append(f'<text x="{title_w-8}" y="{y+row_h/2-1}" class="lbl" text-anchor="end" dominant-baseline="middle">{lab}</text>')
+        parts.append(f'<rect x="{title_w}" y="{y}" width="{pw:.1f}" height="{bh:.1f}" rx="2" class="bar-prev"/>')
+        parts.append(f'<rect x="{title_w}" y="{y+bh+2:.1f}" width="{cw:.1f}" height="{bh:.1f}" rx="2" class="bar-cur"/>')
+        parts.append(f'<text x="{title_w+cw+6:.1f}" y="{y+bh+2+bh/2:.1f}" class="val" dominant-baseline="middle">{fmt_int(cur)}</text>')
+    parts.append(f'<rect x="{title_w}" y="{h-14}" width="12" height="8" class="bar-prev"/><text x="{title_w+18}" y="{h-6}" class="val">вчера</text>')
+    parts.append(f'<rect x="{title_w+80}" y="{h-14}" width="12" height="8" class="bar-cur"/><text x="{title_w+98}" y="{h-6}" class="val">сегодня</text>')
+    parts.append('</svg>')
+    return ''.join(parts)
+
+# ---------- авто-инсайты ----------
+def build_insights(dr, cur, prev, dl, limits, prev_lab, cur_lab):
+    ins = []  # (уровень, текст) уровень: crit|warn|ok
+    # суммарные
+    if dl['bez_ad'] > 0:
+        ins.append(('bad', f"Без К-адресов по магазину: {fmt_int(prev['bez_ad'])} → {fmt_int(cur['bez_ad'])} ({fmt_delta(dl['bez_ad'])})."
+                           f" Худшая динамика — отдел {max(dr, key=lambda r: r['d_bez_ad'])['отдел']} ({fmt_delta(max(r['d_bez_ad'] for r in dr))})."))
+    else:
+        ins.append(('ok', f"Без К-адресов снизилось: {fmt_int(prev['bez_ad'])} → {fmt_int(cur['bez_ad'])} ({fmt_delta(dl['bez_ad'])})."))
+
+    if dl['anom'] < 0:
+        ins.append(('ok', f"Аномалии Z: {fmt_int(prev['anom'])} → {fmt_int(cur['anom'])} ({fmt_delta(dl['anom'])}) — улучшение."))
+    elif dl['anom'] > 0:
+        ins.append(('bad', f"Аномалии Z выросли: {fmt_int(prev['anom'])} → {fmt_int(cur['anom'])} ({fmt_delta(dl['anom'])})."))
+
+    neuc_pct = dl['neuc'] / prev['neuc'] * 100 if prev['neuc'] else 0
+    pct_s = ('+' if neuc_pct >= 0 else '−') + f"{abs(neuc_pct):.1f}".replace('.', ',') + '%'
+    if dl['neuc'] > 0:
+        ins.append(('bad', f"Неучтённый товар: {fmt_int(prev['neuc'])} → {fmt_int(cur['neuc'])} шт ({fmt_delta(dl['neuc'])}, {pct_s})."))
+    else:
+        ins.append(('ok', f"Неучтённый товар снизился на {fmt_int(-dl['neuc'])} шт."))
+
+    if limits:
+        over = [r for r in dr if (limits.get(r['отдел'], {}).get('limit') or 0) and r['neuc'] > limits[r['отдел']]['limit']]
+        lim_sum = sum((limits[r['отдел']]['limit'] or 0) for r in dr)
+        if over:
+            ins.append(('bad', f"Лимит НТ превышен в {len(over)} из {len(dr)} отделов "
+                               f"({fmt_int(cur['neuc'])} шт против лимита {fmt_int(lim_sum)} шт, ×{cur['neuc']/lim_sum:.2f})." if lim_sum else ''))
+
+    # по отделам — критичные
+    for r in dr:
+        if r['imeut'] < 0.90:
+            ins.append(('crit', f"Отдел {r['отдел']}: К-адрес только у {fmt_pct(r['imeut'], 1)} артикулов "
+                                f"({fmt_int(r['kaddr'])} из {fmt_int(r['dolzhny'])}). "
+                                f"Вчера было {fmt_pct(r['imeut_prev'], 1) if r['imeut_prev'] else '—'} — ситуация критичная."))
+    for r in dr:
+        kd, kp = r['kpi'], r['kpi_prev']
+        if kp is not None and kd is not None and kd < kp:
+            ins.append(('bad', f"Отдел {r['отдел']}: KPI снизился {kp:.0f} → {kd:.0f} из 5."))
+        elif kp is not None and kd is not None and kd > kp:
+            ins.append(('ok', f"Отдел {r['отдел']}: KPI вырос {kp:.0f} → {kd:.0f} из 5."))
+
+    # лучшие
+    best = sorted(dr, key=lambda r: r['d_bez_ad'])[:2]
+    for r in best:
+        if r['d_bez_ad'] < 0:
+            ins.append(('ok', f"Отдел {r['отдел']}: без К-адресов {fmt_delta(r['d_bez_ad'])} ({fmt_int(r['bez_ad'] - r['d_bez_ad'])} → {fmt_int(r['bez_ad'])})."))
+
+    order = {'crit': 0, 'bad': 1, 'warn': 2, 'ok': 3}
+    ins.sort(key=lambda x: order.get(x[0], 4))
+    return ins
+
+# ---------- общие куски HTML ----------
+def kpi_card(value, delta_html, label, hint='', tone='neutral', extra=''):
+    return f'''<div class="kpi-card tone-{tone}">
+  <div class="kpi-label">{label}</div>
+  <div class="kpi-value">{value}</div>
+  <div class="kpi-delta">{delta_html}{f'<span class="kpi-hint">{hint}</span>' if hint else ''}</div>
+  {f'<div class="kpi-extra">{extra}</div>' if extra else ''}
+</div>'''
+
+def delta_chip(v, higher_better=True, unit='', d=0, suffix=''):
+    cls = sign_cls(v, higher_better)
+    arr = arrow(v, higher_better)
+    return f'<span class="delta {cls}">{arr} {fmt_delta(v, unit, d)}{suffix}</span>'
+
+def status_pill(s):
+    m = {'ok': ('pill-ok', 'норма'), 'warn': ('pill-warn', 'внимание'), 'crit': ('pill-crit', 'критично')}
+    cls, txt = m[s]
+    return f'<span class="pill {cls}">{txt}</span>'
+
+def table_rows_html(dr, limits=None):
+    out = []
+    for r in dr:
+        d_i = r['d_imeut']
+        i_cls = sign_cls(d_i, True)
+        kpi_cell = (f'<span class="kpi-badge">{r["kpi_prev"]:.0f}</span><span class="kpi-arrow">→</span>'
+                    f'<span class="kpi-badge cur">{r["kpi"]:.0f}</span>') if r['kpi'] is not None else '—'
+        neuc_cls = 'bad' if r['d_neuc'] > 0 else ('good' if r['d_neuc'] < 0 else 'flat')
+        lim = (limits or {}).get(r['отдел'], {}).get('limit')
+        lim_html = f'<div class="lim">лимит {fmt_int(lim)}</div>' if lim else ''
+        out.append(f'''<tr class="st-{r['status']}">
+  <td class="c-otdel">{r['отдел']}</td>
+  <td>{fmt_int(r['zapas'])}</td>
+  <td>{fmt_int(r['kaddr'])}</td>
+  <td>{fmt_pct(r['imeut'], 1)}<div class="sub {i_cls}">{fmt_pp(d_i)}</div></td>
+  <td>{fmt_int(r['bez_ad'])}<div class="sub {sign_cls(r['d_bez_ad'], False)}">{fmt_delta(r['d_bez_ad'])}</div></td>
+  <td>{fmt_int(r['anom'])}<div class="sub {sign_cls(r['d_anom'], False)}">{fmt_delta(r['d_anom'])}</div></td>
+  <td>{fmt_int(r['neuc'])}<div class="sub {neuc_cls}">{fmt_delta(r['neuc'])}</div>{lim_html}</td>
+  <td>{fmt_pct(r['neuc_share'], 1)}</td>
+  <td class="c-kpi">{kpi_cell}</td>
+  <td>{status_pill(r['status'])}</td>
+</tr>''')
+    return '\n'.join(out)
+
+def totals_row_html(cur, prev, dl):
+    return f'''<tr class="totals">
+  <td>ИТОГО</td>
+  <td>{fmt_int(cur['zapas'])}<div class="sub flat">{fmt_delta(dl['zapas'])}</div></td>
+  <td>{fmt_int(cur['kaddr'])}<div class="sub flat">{fmt_delta(dl['kaddr'])}</div></td>
+  <td>{fmt_pct(cur['imeut'], 1)}<div class="sub {sign_cls(dl['imeut'], True)}">{fmt_pp(dl['imeut'])}</div></td>
+  <td>{fmt_int(cur['bez_ad'])}<div class="sub {sign_cls(dl['bez_ad'], False)}">{fmt_delta(dl['bez_ad'])}</div></td>
+  <td>{fmt_int(cur['anom'])}<div class="sub {sign_cls(dl['anom'], False)}">{fmt_delta(dl['anom'])}</div></td>
+  <td>{fmt_int(cur['neuc'])}<div class="sub {sign_cls(dl['neuc'], False)}">{fmt_delta(dl['neuc'])}</div></td>
+  <td>{fmt_pct(cur['neuc_share'], 1)}<div class="sub {sign_cls(dl['neuc_share'], False)}">{fmt_pp(dl['neuc_share'])}</div></td>
+  <td class="c-kpi"><span class="kpi-badge">{prev['kpi_sum']:.0f}</span><span class="kpi-arrow">→</span><span class="kpi-badge cur">{cur['kpi_sum']:.0f}</span></td>
+  <td></td>
+</tr>'''
+
+TABLE_HEAD = '''<thead><tr>
+  <th>Отдел</th><th>Арт.<br>в запасе</th><th>Арт.<br>с К-адресом</th><th>Имеют<br>К-адрес</th>
+  <th>Без<br>К-адресов</th><th>Аномалии<br>Z</th><th>Неучт.<br>товар, шт</th><th>Доля<br>неучт.</th>
+  <th>KPI<br>вчера → сего.</th><th>Статус</th>
+</tr></thead>'''
+
+CSS = r'''
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--good:#1e7e34;--bad:#c0392b;--warn:#b45309;--flat:#64748b}
+body{font-family:"Segoe UI",Arial,sans-serif;background:#eee;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wrap-pad{max-width:1280px;margin:0 auto;padding:18px}
+h1,h2,h3{line-height:1.2}
+.small{font-size:11px;color:var(--muted)}
+/* ============ общие элементы ============ */
+.delta{font-weight:700;white-space:nowrap}
+.delta.good{color:var(--good)}.delta.bad{color:var(--bad)}.delta.flat{color:var(--flat);font-weight:600}
+.sub{font-size:10.5px;color:var(--muted);font-weight:600}
+.sub.good{color:var(--good)}.sub.bad{color:var(--bad)}.sub.flat{color:var(--flat)}
+.lim{font-size:9px;color:var(--muted)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.pill-ok{background:#e3f5e8;color:#1e7e34}.pill-warn{background:#fdeecd;color:#b45309}.pill-crit{background:#fdd9d9;color:#b91c1c}
+.kpi-badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 6px;border-radius:6px;background:#e2e8f0;color:#334155;font-weight:800;font-size:12px}
+.kpi-badge.cur{background:var(--accent,#0f766e);color:#fff}
+.kpi-arrow{margin:0 6px;color:var(--muted);font-weight:700}
+.c-otdel{font-weight:800;text-align:center}
+.c-kpi{text-align:center;white-space:nowrap}
+table.dash{width:100%;border-collapse:collapse;font-size:12px}
+table.dash th{padding:8px 8px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:2px solid var(--line)}
+table.dash td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.dash tbody tr:nth-child(even){background:var(--zebra)}
+tr.totals td{font-weight:800;background:var(--totalbg)!important;border-top:2px solid var(--accent)}
+tr.st-crit td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+tr.st-warn td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
+tr.st-ok td:first-child{box-shadow:inset 4px 0 0 var(--good)}
+.chart{width:100%;height:auto}
+.lbl{font-size:11px;fill:var(--muted);font-weight:700}
+.val{font-size:10.5px;fill:var(--ink);font-weight:600}
+.bar-bad{fill:#e05252}.bar-good{fill:#37a35c}.bar-flat{fill:#b9c4cf}
+.track{fill:var(--track)}
+.cov-ok{fill:#2f9e57}.cov-warn{fill:#e0a63a}.cov-crit{fill:#e05252}
+.bar-prev{fill:#b6c2cf}.bar-cur{fill:var(--accent)}
+.refline{stroke:var(--muted);stroke-width:1.5;opacity:.8}
+.reftext{font-size:9.5px;fill:var(--muted);font-weight:700}
+.ins-list{list-style:none}
+.ins-list li{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:10px;margin-bottom:6px;background:var(--chip);border-left:4px solid transparent;font-size:12px;line-height:1.45}
+.ins-list li.crit,.ins-list li.bad{border-left-color:var(--bad)}
+.ins-list li.warn{border-left-color:var(--warn)}
+.ins-list li.ok{border-left-color:var(--good)}
+.ins-ico{flex:0 0 auto;font-weight:900;width:18px;text-align:center}
+.ins-list li.crit .ins-ico,.ins-list li.bad .ins-ico{color:var(--bad)}
+.ins-list li.warn .ins-ico{color:var(--warn)}
+.ins-list li.ok .ins-ico{color:var(--good)}
+.foot{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+'''
+
+THEME_A = r'''
+body.theme-a{background:#e8e8e4}
+.theme-a .page{max-width:1240px;margin:14px auto;background:#fff;box-shadow:0 2px 18px rgba(0,0,0,.18);padding:0 0 18px}
+.theme-a .report-head{background:linear-gradient(135deg,#3f8f2f,#5aa843);color:#fff;padding:18px 26px;display:flex;justify-content:space-between;align-items:center;gap:18px}
+.theme-a .rep-title{font-size:21px;font-weight:800;letter-spacing:.01em}
+.theme-a .rep-sub{font-size:12px;opacity:.95;margin-top:3px}
+.theme-a .rep-date{text-align:right}
+.theme-a .rep-date .d{font-size:27px;font-weight:800}
+.theme-a .rep-date .c{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;opacity:.95}
+.theme-a h2.sec{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#2f5b22;border-bottom:3px solid #92d050;padding:16px 26px 8px}
+.theme-a .sheet{padding:0 26px}
+.theme-a table.kv{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+.theme-a table.kv th{background:#eaf5e2;border:1px solid #cfe3b8;padding:6px 8px;font-size:10.5px;text-transform:uppercase;color:#3a5a28;letter-spacing:.05em}
+.theme-a table.kv td{border:1px solid #dfe9d0;padding:6px 8px}
+.theme-a table.kv tr:nth-child(even) td{background:#fbfdf7}
+.theme-a table.kv td:first-child{font-weight:600}
+.theme-a table.kv td.num{text-align:right;font-variant-numeric:tabular-nums}
+.theme-a{--line:#d8e4c8;--zebra:#fbfdf6;--totalbg:#eaf5e2;--accent:#3f8f2f;--muted:#5c6b52;--ink:#22331c;--track:#edf3e4;--chip:#f4f9ec}
+.theme-a .notes{padding:0 26px}
+.theme-a footer.report{display:flex;justify-content:space-between;gap:30px;margin:20px 26px 0;padding-top:14px;border-top:2px solid #d8e4c8;font-size:11px;color:#5c6b52}
+.theme-a .sign{margin-top:26px}
+@page{size:A4 landscape;margin:9mm}
+@media print{
+  body.theme-a{background:#fff}
+  .theme-a .page{box-shadow:none;margin:0;max-width:none}
+  .ins-list li{break-inside:avoid}
+  table.dash{font-size:9px}
+  table.dash td,table.dash th{padding:3px 5px}
+  .report-head{background:#3f8f2f!important}
+}
+'''
+
+THEME_B = r'''
+body.theme-b{background:#e9edf3;--ink:#182233;--muted:#5b6b84;--line:#e2e7ef;--zebra:#f7f9fc;--totalbg:#eef4ff;--accent:#0f766e;--track:#e6ebf2;--chip:#f2f6fb}
+.theme-b .topbar{background:#101d33;color:#fff}
+.theme-b .topbar-in{max-width:1280px;margin:0 auto;padding:14px 22px;display:flex;justify-content:space-between;align-items:center;gap:18px}
+.theme-b .brand{display:flex;align-items:center;gap:14px}
+.theme-b .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#14b8a6,#0f766e);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#04211d}
+.theme-b .brand .t1{font-size:15px;font-weight:800;letter-spacing:.02em}
+.theme-b .brand .t2{font-size:11px;color:#9fb2d0}
+.theme-b .datebox{text-align:right}
+.theme-b .datebox .d{font-size:23px;font-weight:800;color:#7df0dd}
+.theme-b .datebox .c{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:#9fb2d0}
+.theme-b .wrap{max-width:1280px;margin:0 auto;padding:18px 22px}
+.theme-b .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+@media(max-width:1100px){.theme-b .kpi-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.theme-b .kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(16,29,51,.06)}
+.kpi-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:800;min-height:28px}
+.kpi-value{font-size:25px;font-weight:800;margin:6px 0 2px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kpi-delta{font-size:11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kpi-hint{color:var(--muted);font-size:9.5px}
+.tone-bad .kpi-value{color:var(--bad)}.tone-good .kpi-value{color:var(--good)}.tone-warn .kpi-value{color:#d97706}
+.theme-b .alert-strip{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;padding:7px 12px;font-size:11px;font-weight:700;color:#273449}
+.chip.warn{border-left-color:#d97706}.chip.ok{border-left-color:#16a34a}
+.chip .dot{width:9px;height:9px;border-radius:50%;background:var(--bad)}
+.chip.warn .dot{background:#d97706}.chip.ok .dot{background:#16a34a}
+.theme-b .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:1000px){.theme-b .grid-2{grid-template-columns:1fr}}
+.theme-b .grid-main{display:grid;grid-template-columns:1.65fr 1fr;gap:14px}
+@media(max-width:1000px){.theme-b .grid-main{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(16,29,51,.06)}
+.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px;border-bottom:2px solid var(--line);padding-bottom:8px}
+.theme-b table.dash th{background:#f1f5fa}
+'''
+
+THEME_C = r'''
+body.theme-c{background:#070d1a;color:#e8eefc;--ink:#e8eefc;--muted:#8ba0c6;--line:#1f2c48;--zebra:#101a33;--totalbg:#132448;--accent:#22d3ee;--track:#16233f;--chip:#101a33;--good:#34d399;--bad:#fb7185;--warn:#fbbf24;--flat:#7c8db5}
+.theme-c .c-head{border-bottom:1px solid #1f2c48;background:linear-gradient(180deg,#0c1428,#070d1a)}
+.theme-c .c-head-in{max-width:1500px;margin:0 auto;padding:14px 26px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.live{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#7df0dd;font-weight:800}
+.live-dot{width:11px;height:11px;border-radius:50%;background:#34d399;box-shadow:0 0 12px #34d399;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.82)}}
+.theme-c .c-title{font-size:17px;font-weight:800;letter-spacing:.05em;color:#fff}
+.theme-c .c-sub{font-size:11px;color:#8ba0c6}
+.theme-c .c-dates{text-align:right;font-variant-numeric:tabular-nums}
+.theme-c .c-dates .now{font-size:30px;font-weight:900;color:#22d3ee;text-shadow:0 0 22px rgba(34,211,238,.45)}
+.theme-c .c-dates .cmp{font-size:11px;color:#8ba0c6}
+.theme-c .c-wrap{max-width:1500px;margin:0 auto;padding:16px 22px 20px}
+.theme-c .c-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+@media(max-width:1200px){.theme-c .c-tiles{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.theme-c .c-tiles{grid-template-columns:repeat(2,1fr)}}
+.theme-c .kpi-card{background:linear-gradient(160deg,#0e1730,#0b1226);border:1px solid #1f2c48;border-radius:16px;box-shadow:0 0 0 1px rgba(34,211,238,.04),0 6px 22px rgba(0,0,0,.45)}
+.theme-c .kpi-value{color:#fff;font-size:26px;text-shadow:0 0 18px rgba(125,240,221,.25)}
+.theme-c .kpi-label{color:#8ba0c6}
+.theme-c .c-mid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:14px 0}
+@media(max-width:1050px){.theme-c .c-mid{grid-template-columns:1fr}}
+.c-panel{background:#0e1730;border:1px solid #1f2c48;border-radius:16px;padding:16px}
+.c-panel h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7df0dd;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #1f2c48}
+.theme-c .ins-list li{background:#101a33;color:#cdd8f0;font-size:12.5px}
+.theme-c table.dash{font-size:11px;color:#cdd8f0}
+.theme-c table.dash th{color:#8ba0c6;border-bottom-color:#1f2c48;background:#0c1428}
+.theme-c table.dash td{border-bottom-color:#16223e}
+.theme-c table.dash tbody tr:nth-child(even){background:#0f1830}
+.theme-c .pill-ok{background:#0f2b1e;color:#34d399}.theme-c .pill-warn{background:#2b2210;color:#fbbf24}.theme-c .pill-crit{background:#2e1220;color:#fb7185}
+.theme-c .kpi-badge{background:#1c2a48;color:#cdd8f0}.theme-c .kpi-badge.cur{background:#22d3ee;color:#032830}
+.theme-c .bar-bad{fill:#fb7185}.theme-c .bar-good{fill:#34d399}.theme-c .bar-flat{fill:#3a4a70}
+.theme-c .track{fill:#16233f}.theme-c .cov-ok{fill:#22c55e}.theme-c .cov-warn{fill:#fbbf24}.theme-c .cov-crit{fill:#fb7185}
+.theme-c .bar-prev{fill:#31405f}.theme-c .bar-cur{fill:#22d3ee}
+.theme-c .val{fill:#dbe6ff}.theme-c .lbl{fill:#8ba0c6}.theme-c .refline{stroke:#8ba0c6}.theme-c .reftext{fill:#8ba0c6}
+.theme-c tr.st-crit td:first-child{box-shadow:inset 4px 0 0 #fb7185}
+.theme-c tr.st-warn td:first-child{box-shadow:inset 4px 0 0 #fbbf24}
+.theme-c tr.st-ok td:first-child{box-shadow:inset 4px 0 0 #34d399}
+.theme-c tr.totals td{background:#132448!important;border-top-color:#22d3ee;color:#fff}
+'''
+
+def insights_html(ins, icons=('✖','▼','!','▲')):
+    icon = {'crit':'✖','bad':'▼','warn':'!','ok':'▲'}
+    items = []
+    for lvl, text in ins:
+        items.append(f'<li class="{lvl}"><span class="ins-ico">{icon.get(lvl, "•")}</span><span>{text}</span></li>')
+    return '<ul class="ins-list">' + '\n'.join(items) + '</ul>'
+
+def summary_rows(cur, prev, dl):
+    def row(name, p, c, dhtml, dcls, neutral=False):
+        cls = 'flat' if neutral else dcls
+        return f'<tr><td>{name}</td><td class="num">{p}</td><td class="num"><b>{c}</b></td><td class="num"><span class="delta {cls}">{dhtml}</span></td></tr>'
+    rows = [
+        row('Артикулов в запасе', fmt_int(prev['zapas']), fmt_int(cur['zapas']), fmt_delta(dl['zapas']), 'flat', neutral=True),
+        row('— из них должны иметь адрес', fmt_int(prev['dolzhny']), fmt_int(cur['dolzhny']), fmt_delta(dl['dolzhny']), 'flat', neutral=True),
+        row('Артикулов с К-адресом', fmt_int(prev['kaddr']), fmt_int(cur['kaddr']), fmt_delta(dl['kaddr']), 'flat', neutral=True),
+        row('Имеют К-адрес, %', fmt_pct(prev['imeut']), fmt_pct(cur['imeut']), fmt_pp(dl['imeut']), sign_cls(dl['imeut'], True)),
+        row('Артикулов без К-адресов', fmt_int(prev['bez_ad']), fmt_int(cur['bez_ad']), fmt_delta(dl['bez_ad']), sign_cls(dl['bez_ad'], False)),
+        row('— из них имеют Z-адрес', fmt_int(prev['zaddr']), fmt_int(cur['zaddr']), fmt_delta(dl['zaddr']), 'flat', neutral=True),
+        row('Артикулов с недостаточ. вместимостью', fmt_int(prev['nedost']), fmt_int(cur['nedost']), fmt_delta(dl['nedost']), sign_cls(dl['nedost'], False)),
+        row('Аномалии Z', fmt_int(prev['anom']), fmt_int(cur['anom']), fmt_delta(dl['anom']), sign_cls(dl['anom'], False)),
+        row('Неучтённый товар, шт', fmt_int(prev['neuc']), fmt_int(cur['neuc']), fmt_delta(dl['neuc']) + f" ({dl['neuc']/prev['neuc']*100:+.1f}%)".replace('.', ','), sign_cls(dl['neuc'], False)),
+        row('Доля неучтённых товаров', fmt_pct(prev['neuc_share']), fmt_pct(cur['neuc_share']), fmt_pp(dl['neuc_share']), sign_cls(dl['neuc_share'], False)),
+        row('Выполнено KPI, баллов (из 75)', fmt_int(prev['kpi_sum']), fmt_int(cur['kpi_sum']), fmt_delta(dl['kpi_sum']), sign_cls(dl['kpi_sum'], True)),
+        row('KPI средний (из 5)', f"{prev['kpi_avg']:.2f}".replace('.', ','), f"{cur['kpi_avg']:.2f}".replace('.', ','), fmt_delta(dl['kpi_avg'], '', 2), sign_cls(dl['kpi_avg'], True)),
+    ]
+    return '\n'.join(rows)
+
+TABLE_HEAD_FULL = TABLE_HEAD  # alias
+
+def html_page(title, css_extra, body):
+    return f'''<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>{CSS}\n{css_extra}</style>
+</head>
+<body>
+{body}
+</body>
+</html>'''
+
+def sources_line(daily_name, gen_ts):
+    return (f'Источник: «{daily_name}» (текущий день) + «1 адреска. основной дашборд.xlsx» (история) · '
+            f'Магазин 075 Владивосток · Регион 8 · сформировано {gen_ts}')
+
+def render_a(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits):
+    body = f'''<div class="page">
+  <header class="report-head">
+    <div>
+      <div class="rep-sub" style="text-transform:uppercase;letter-spacing:.14em;font-size:10.5px;opacity:.9">АХ · Адресный контроль</div>
+      <div class="rep-title">Адресная программа — магазин 075 Владивосток</div>
+      <div class="rep-sub">Регион 8 · отделы 1–15 · ежедневный контроль адресного хранения</div>
+    </div>
+    <div class="rep-date">
+      <div class="c">Данные на</div>
+      <div class="d">{cur_lab}</div>
+      <div class="c">динамика к {prev_lab}</div>
+    </div>
+  </header>
+
+  <h2 class="sec">1 · Сводка по магазину (итоги по 15 отделам)</h2>
+  <div class="sheet"><table class="kv">
+    <thead><tr><th>Показатель</th><th>{prev_lab}</th><th>{cur_lab}</th><th>Δ</th></tr></thead>
+    <tbody>
+{summary_rows(cur, prev, dl)}
+    </tbody>
+  </table></div>
+
+  <h2 class="sec">2 · По отделам — {cur_lab} с динамикой к {prev_lab}</h2>
+  <div class="sheet"><table class="dash">{TABLE_HEAD_FULL}
+    <tbody>
+{table_rows_html(dr, limits)}
+    </tbody>
+    <tfoot>
+{totals_row_html(cur, prev, dl)}
+    </tfoot>
+  </table></div>
+
+  <h2 class="sec">3 · Динамика «без К-адресов» по отделам (Δ {cur_lab[:5]} − {prev_lab[:5]})</h2>
+  <div class="sheet">
+    {svg_diverging(dr, 'd_bez_ad', 'отдел', width=1150, row_h=24)}
+    <div class="small" style="margin:6px 0 0">Правее нуля (красные столбики) — ухудшение: артикулы без К-адреса прибавились. Левее нуля (зелёные) — сокращение.</div>
+  </div>
+
+  <h2 class="sec">4 · Зоны внимания</h2>
+  <div class="notes">
+    {insights_html(ins)}
+  </div>
+
+  <footer class="report">
+    <div>{sources_line(daily_name, gen_ts)}<br>Печать: формат A4, альбомная · версия A «Отчёт»</div>
+    <div class="sign">Составил: ________________<br><br>Согласовал: ________________</div>
+  </footer>
+</div>'''
+    return html_page(f'АХ · Отчёт 08.12.2026'.replace('08.12.2026', cur_lab), THEME_A, body)
+
+def kpi_cards(cur, prev, dl):
+    cards = [
+        kpi_card(fmt_int(cur['zapas']), delta_chip(dl['zapas'], True) + f'<span class="kpi-hint">было {fmt_int(prev["zapas"])}</span>',
+                 'Артикулов в запасе', '', tone='neutral'),
+        kpi_card(fmt_pct(cur['imeut']), f'<span class="delta {sign_cls(dl["imeut"], True)}">{arrow(dl["imeut"], True)} {fmt_pp(dl["imeut"])}</span><span class="kpi-hint">было {fmt_pct(prev["imeut"])}</span>',
+                 'Имеют К-адрес', '', tone='neutral'),
+        kpi_card(fmt_int(cur['bez_ad']), delta_chip(dl['bez_ad'], False) + f'<span class="kpi-hint">было {fmt_int(prev["bez_ad"])}</span>',
+                 'Артикулов без К-адресов', '', tone='bad' if dl['bez_ad'] > 0 else 'good'),
+        kpi_card(fmt_int(cur['anom']), delta_chip(dl['anom'], False) + f'<span class="kpi-hint">было {fmt_int(prev["anom"])}</span>',
+                 'Аномалии Z', '', tone='good' if dl['anom'] <= 0 else 'bad'),
+        kpi_card(fmt_int(cur['neuc']), delta_chip(dl['neuc'], False) + f'<span class="kpi-hint">было {fmt_int(prev["neuc"])} · {dl["neuc"]/prev["neuc"]*100:+.1f}%</span>'.replace('.', ','),
+                 'Неучтённый товар, шт', '', tone='bad' if dl['neuc'] > 0 else 'good'),
+        kpi_card(f"{cur['kpi_sum']:.0f}<span style='font-size:15px;color:var(--muted)'> / 75</span>", f'<span class="delta {sign_cls(dl["kpi_sum"], True)}">{arrow(dl["kpi_sum"], True)} {fmt_delta(dl["kpi_sum"])}</span><span class="kpi-hint">средний {cur["kpi_avg"]:.2f} из 5</span>'.replace('.', ','),
+                 'Выполнено KPI', '', tone='good' if dl['kpi_sum'] >= 0 else 'bad'),
+    ]
+    return '\n'.join(cards)
+
+def alert_chips(dr, cur, limits):
+    chips = []
+    for r in dr:
+        if r['status'] == 'crit':
+            chips.append(('crit', f"Отдел {r['отдел']} · К-адрес {fmt_pct(r['imeut'], 1)} · KPI {r['kpi']:.0f} из 5"))
+    over = 0
+    if limits:
+        over = sum(1 for r in dr if (limits.get(r['отдел'], {}).get('limit') or 0) and r['neuc'] > limits[r['отдел']]['limit'])
+    if over:
+        chips.append(('warn', f'{over} отделов сверх лимита НТ (пред. допустимое)'))
+    worst = max(dr, key=lambda r: r['d_bez_ad'])
+    if worst['d_bez_ad'] > 0:
+        chips.append(('warn', f"Отдел {worst['отдел']} · без К-адресов {fmt_delta(worst['d_bez_ad'])}"))
+    goods = [r for r in dr if (r['kpi_prev'] is not None and r['kpi'] is not None and r['kpi'] > r['kpi_prev'])]
+    if goods:
+        chips.append(('ok', 'KPI вырос: ' + ', '.join(f"отд {r['отдел']} ({r['kpi_prev']:.0f}→{r['kpi']:.0f})" for r in goods)))
+    out = []
+    for cls, text in chips:
+        c = 'chip' if cls == 'crit' else f'chip {cls}'
+        out.append(f'<span class="{c}"><span class="dot"></span>{text}</span>')
+    return '\n'.join(out)
+
+def render_b(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits):
+    body = f'''<header class="topbar"><div class="topbar-in">
+  <div class="brand">
+    <div class="logo">АХ</div>
+    <div><div class="t1">Адресная программа · магазин 075 Владивосток</div>
+    <div class="t2">Регион 8 · отделы 1–15 · контроль адресного хранения</div></div>
+  </div>
+  <div class="datebox"><div class="d">{cur_lab}</div><div class="c">динамика к {prev_lab}</div></div>
+</div></header>
+<main class="wrap">
+  <div class="kpi-grid">
+{kpi_cards(cur, prev, dl)}
+  </div>
+  <div class="alert-strip">
+{alert_chips(dr, cur, limits)}
+  </div>
+  <div class="grid-2">
+    <section class="panel"><h3>Покрытие К-адресами по отделам, %</h3>
+      {svg_coverage(dr, width=560)}
+      <div class="small">Пунктир — целевой уровень 95%. Красные столбики — критично (&lt;90%), жёлтые — внимание (&lt;97%).</div>
+    </section>
+    <section class="panel"><h3>Неучтённый товар, шт — {prev_lab[:5]} vs {cur_lab[:5]}</h3>
+      {svg_grouped_neuc(dr, width=560)}
+      <div class="small">Итого: {fmt_int(prev['neuc'])} → {fmt_int(cur['neuc'])} шт ({fmt_delta(dl['neuc'])}). Доля неучт.: {fmt_pct(prev['neuc_share'])} → {fmt_pct(cur['neuc_share'])}.</div>
+    </section>
+  </div>
+  <div class="grid-main">
+    <section class="panel"><h3>Детализация по отделам — {cur_lab}</h3>
+      <div style="overflow-x:auto"><table class="dash">{TABLE_HEAD_FULL}
+        <tbody>
+{table_rows_html(dr, limits)}
+        </tbody>
+        <tfoot>
+{totals_row_html(cur, prev, dl)}
+        </tfoot>
+      </table></div>
+    </section>
+    <aside class="panel"><h3>Зоны внимания</h3>
+      {insights_html(ins)}
+    </aside>
+  </div>
+  <footer class="foot"><span>{sources_line(daily_name, gen_ts)}</span><span>Версия B · Executive</span></footer>
+</main>'''
+    return html_page(f'АХ · 075 Владивосток · {cur_lab}', THEME_B, body)
+
+def render_c(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits):
+    crit_ins = [i for i in ins if i[0] in ('crit', 'bad')]
+    ok_ins = [i for i in ins if i[0] == 'ok']
+    body = f'''<header class="c-head"><div class="c-head-in">
+  <div class="live"><span class="live-dot"></span>АХ · Операционная панель</div>
+  <div style="text-align:center"><div class="c-title">МАГАЗИН 075 · ВЛАДИВОСТОК</div><div class="c-sub">Регион 8 · отделы 1–15 · адресное хранение</div></div>
+  <div class="c-dates"><div class="now">{cur_lab}</div><div class="cmp">динамика к {prev_lab}</div></div>
+</div></header>
+<main class="c-wrap">
+  <div class="c-tiles">
+{kpi_cards(cur, prev, dl)}
+  </div>
+  <div class="c-mid">
+    <section class="c-panel"><h3>Покрытие К-адресами · %</h3>
+      {svg_coverage(dr, width=640, row_h=24)}
+      <div class="small" style="color:#8ba0c6;margin-top:6px">Цель 95% · красное &lt; 90% · жёлтое &lt; 97% · зелёное ≥ 97%</div>
+    </section>
+    <aside class="c-panel"><h3>Топ проблем</h3>
+      {insights_html(crit_ins if crit_ins else ok_ins)}
+      <h3 style="margin-top:14px">Что улучшилось</h3>
+      {insights_html(ok_ins if ok_ins else [('ok', 'Без изменений')])}
+    </aside>
+  </div>
+  <section class="c-panel"><h3>Все отделы · {cur_lab} к {prev_lab}</h3>
+    <div style="overflow-x:auto"><table class="dash">{TABLE_HEAD_FULL}
+      <tbody>
+{table_rows_html(dr, limits)}
+      </tbody>
+      <tfoot>
+{totals_row_html(cur, prev, dl)}
+      </tfoot>
+    </table></div>
+  </section>
+  <footer class="foot" style="border-color:#1f2c48"><span>{sources_line(daily_name, gen_ts)}</span><span>Версия C · ТВ / тёмная тема</span></footer>
+</main>'''
+    return html_page(f'АХ · ТВ-панель · {cur_lab}', THEME_C, body)
+
+INDEX_CSS = r'''
+body{font-family:"Segoe UI",Arial,sans-serif;background:#eef1f6;color:#1c2733}
+.hub{max-width:1100px;margin:0 auto;padding:34px 20px}
+.hub .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#0f766e;font-weight:800}
+.hub h1{font-size:28px;margin:6px 0 4px}
+.hub p.lead{color:#5b6b84;font-size:14px;max-width:760px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+@media(max-width:1000px){.cards{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e2e7ef;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 1px 4px rgba(16,29,51,.07);transition:transform .15s, box-shadow .15s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(16,29,51,.16)}
+.thumb{height:150px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;letter-spacing:.03em}
+.thumb-a{background:linear-gradient(135deg,#3f8f2f,#92d050);color:#fff}
+.thumb-b{background:linear-gradient(135deg,#101d33,#0f766e);color:#7df0dd}
+.thumb-c{background:#070d1a;color:#22d3ee;border-bottom:2px solid #22d3ee}
+.card .body{padding:16px 18px}
+.card h2{font-size:17px;margin-bottom:6px}
+.card p{font-size:12px;color:#5b6b84;line-height:1.5;min-height:54px}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:#eef2f7;color:#41556f;border-radius:6px;padding:3px 8px}
+.howto{margin-top:26px;background:#101d33;color:#cdd8f0;border-radius:14px;padding:16px 20px;font-size:12.5px;line-height:1.6}
+.howto code{background:#1f2c48;border-radius:6px;padding:1px 7px;color:#7df0dd;font-size:11.5px}
+.howto .t{color:#7df0dd;font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.12em;margin-bottom:6px}
+'''
+
+def render_index(cur_lab, prev_lab, gen_ts, daily_name):
+    body = f'''<div class="hub">
+  <div class="eyebrow">АХ · Адресная программа · магазин 075 Владивосток</div>
+  <h1>Аш — дашборд за {cur_lab}: три варианта оформления</h1>
+  <p class="lead">Все три варианта построены на одних и тех же данных: {cur_lab} в сравнении с {prev_lab} (динамика ко вчерашнему дню). Отличия — подача: печать/отчёт, управленческая панель или ТВ-экран. Откройте каждый, выберите лучший.</p>
+  <div class="cards">
+    <a class="card" href="variant-a.html">
+      <div class="thumb thumb-a">A</div>
+      <div class="body">
+        <h2>A · Отчёт АХ (печатный)</h2>
+        <p>Классический отчёт в стиле вашего Excel: сводка итогов, таблица по отделам с Δ к 07.12, график «без К-адресов», блок «Зоны внимания». Формат A4, альбомная, можно печатать/сохранять в PDF.</p>
+        <div class="tagrow"><span class="tag">Печать A4</span><span class="tag">Как в Excel</span><span class="tag">Моно-таблица</span></div>
+      </div>
+    </a>
+    <a class="card" href="variant-b.html">
+      <div class="thumb thumb-b">B</div>
+      <div class="body">
+        <h2>B · Executive Dashboard</h2>
+        <p>Светлая управленческая панель: 6 KPI-карточек вверху, полоса критичных сигналов, графики «покрытие К-адресами %» и «неучтённый товар», полная таблица и колонка «Зоны внимания» справа.</p>
+        <div class="tagrow"><span class="tag">Руководству</span><span class="tag">Карточки + графики</span><span class="tag">Светлая тема</span></div>
+      </div>
+    </a>
+    <a class="card" href="variant-c.html">
+      <div class="thumb thumb-c">C</div>
+      <div class="body">
+        <h2>C · ТВ-панель (тёмная)</h2>
+        <p>Контрастная тёмная панель для экрана в операционной: крупные неоновые KPI, пульс «live», «Топ проблем» крупным текстом, таблица по отделам внизу. Читается с 3–5 метров.</p>
+        <div class="tagrow"><span class="tag">ТВ / большой экран</span><span class="tag">Тёмная тема</span><span class="tag">Крупные цифры</span></div>
+      </div>
+    </a>
+  </div>
+  <div class="howto">
+    <div class="t">Как обновлять завтра</div>
+    1. Заливаете в репозиторий файл <code>Данные из АХ 09.12.2026 ….xlsx</code><br>
+    2. Запускаете: <code>python3 dashboard/build_dashboard.py "Данные из АХ 09.12.2026 ….xlsx"</code><br>
+    3. Прошлый день (08.12) подхватывается автоматически из «1 адреска. основной дашборд.xlsx» — динамика посчитается сама.<br>
+    <span style="opacity:.75">Сформировано {gen_ts} · Источник данных: {daily_name}</span>
+  </div>
+</div>'''
+    return f'''<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>АХ · Варианты дашборда · {cur_lab}</title>
+<style>{INDEX_CSS}</style></head><body>{body}</body></html>'''
+
+def parse_daily(path):
+    wb = openpyxl.load_workbook(path, data_only=True)
+    ws = wb[wb.sheetnames[0]]
+    # заголовок: первая строка, где есть ячейка 'Отдел'
+    hr = None
+    for i, row in enumerate(ws.iter_rows(values_only=True), 1):
+        if row and any(_norm(c) == 'отдел' for c in row):
+            hr = i
+            break
+    if hr is None:
+        sys.exit('В ежедневном файле не найден заголовок с колонкой «Отдел»')
+    rows, hdr = read_block(ws, hr)
+    return rows
+
+def parse_previous(main_path, cur_date):
+    """Выбрать блок с датой СТРОГО РАНЬШЕ текущей (текущий день лежит в нашей же ежедневной выгрузке)."""
+    wb = openpyxl.load_workbook(main_path, data_only=True)
+    ws = wb['Ежедневно'] if 'Ежедневно' in wb.sheetnames else wb[wb.sheetnames[0]]
+    heads = find_header(ws)
+    if not heads:
+        sys.exit('В основном дашборде не найдено ни одного блока с данными')
+
+    blocks = []
+    for h in heads:
+        rows, hdr = read_block(ws, h)
+        if not rows:
+            continue
+        labs = []
+        for cell in hdr:
+            if cell is None:
+                continue
+            m = re.findall(r'(\d{2})\.(\d{2})(?:\.(\d{2,4}))?', str(cell))
+            for dd, mm, yy in m:
+                yyyy = int(yy) + 2000 if yy and int(yy) < 100 else (int(yy) if yy else cur_date.year)
+                try:
+                    d = date(yyyy, int(mm), int(dd))
+                except ValueError:
+                    continue
+                if d > cur_date:  # перенос года, напр. 31.12 при текущей 02.01
+                    try:
+                        d = date(yyyy - 1, int(mm), int(dd))
+                    except ValueError:
+                        continue
+                labs.append(d)
+        block_date = max(labs) if labs else None
+        blocks.append((block_date, h, rows, hdr))
+
+    dated = [b for b in blocks if b[0] is not None]
+    older = [b for b in dated if b[0] < cur_date]
+    if older:
+        older.sort(key=lambda b: b[0])
+        block_date, h, rows, hdr = older[-1]
+    else:
+        # нет меток дат — берём предпоследний блок (последний, если только он и есть)
+        blocks.sort(key=lambda b: b[1])
+        pick = blocks[-2] if len(blocks) >= 2 else blocks[-1]
+        block_date, h, rows, hdr = pick
+        print(f'⚠ метки дат в блоках не распознаны — взят блок строки {h} как «прошлый день»')
+
+    limits = read_limits(ws, h)
+    prev_lab = block_date.strftime('%d.%m.%Y') if block_date else None
+    print(f'Предыдущий день из дашборда: {prev_lab or "?"} (блок строка {h}, {len(rows)} отделов)')
+    return rows, prev_lab, limits
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('daily', help='Файл АХ за текущий день')
+    ap.add_argument('--main', default=MAIN_XLSX, help='Основной дашборд (история)')
+    ap.add_argument('--outdir', default='dashboard', help='Куда сохранять html')
+    ap.add_argument('--variants', default='a,b,c', help='Какие варианты строить: a,b,c')
+    a = ap.parse_args()
+
+    cur_date = parse_daily_date(a.daily)
+    cur_lab = cur_date.strftime('%d.%m.%Y')
+    prev_lab = (cur_date - timedelta(days=1)).strftime('%d.%m.%Y')
+
+    cur_rows = parse_daily(a.daily)
+    if not cur_rows:
+        sys.exit('В ежедневном файле не найдено строк с данными по отделам')
+    prev_rows, lab, limits = parse_previous(a.main, cur_date)
+    if lab:
+        prev_lab = lab
+
+    cur, prev = aggregate(cur_rows), aggregate(prev_rows)
+    dl = deltas(cur, prev)
+    dr = dept_rows(cur_rows, prev_rows)
+    ins = build_insights(dr, cur, prev, dl, limits, prev_lab, cur_lab)
+
+    gen_ts = datetime.now().strftime('%d.%m.%Y %H:%M')
+    daily_name = a.daily.split('/')[-1]
+
+    import os
+    os.makedirs(a.outdir, exist_ok=True)
+    variants = [v.strip().lower() for v in a.variants.split(',') if v.strip()]
+    builders = {'a': render_a, 'b': render_b, 'c': render_c}
+    for v in variants:
+        if v not in builders:
+            sys.exit(f'Неизвестный вариант: {v}')
+        html = builders[v](cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits)
+        path = f'{a.outdir}/variant-{v}.html'
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(html)
+        print('✓', path)
+    if set(variants) == {'a', 'b', 'c'}:
+        with open(f'{a.outdir}/index.html', 'w', encoding='utf-8') as f:
+            f.write(render_index(cur_lab, prev_lab, gen_ts, daily_name))
+        print('✓', f'{a.outdir}/index.html')
+
+if __name__ == '__main__':
+    main()
