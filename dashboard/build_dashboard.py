@@ -966,7 +966,7 @@ def main():
                     help='Файл АХ за текущий день (по умолчанию — свежий «Вся страна АХ *.xlsx» / «Данные из АХ *.xlsx» в корне)')
     ap.add_argument('--main', default=MAIN_XLSX, help='Основной дашборд (история)')
     ap.add_argument('--outdir', default='dashboard', help='Куда сохранять html')
-    ap.add_argument('--variants', default='a,b,c,d,e', help='Какие варианты строить: a,b,c,d,e')
+    ap.add_argument('--variants', default='e', help='Финальный вариант (e). a,b,c,d — старые, для истории')
     ap.add_argument('--shop', default='75', help='Номер магазина для вывода (по умолчанию 75)')
     ap.add_argument('--date', default=None,
                     help='Дата данных файла дня, если её нет в имени файла, напр. 09.12.2026')
@@ -1031,14 +1031,14 @@ def main():
                             ranks=ranks, n_stores=n_stores, filter_line=filter_line)
         else:
             sys.exit(f'Неизвестный вариант: {v}')
-        with open(f'{a.outdir}/variant-{v}.html', 'w', encoding='utf-8') as f:
-            f.write(html)
-        print('✓', f'{a.outdir}/variant-{v}.html')
+        if v != 'e':
+            with open(f'{a.outdir}/variant-{v}.html', 'w', encoding='utf-8') as f:
+                f.write(html)
+            print('✓', f'{a.outdir}/variant-{v}.html')
         if v == 'e':
-            for extra in ('slide2.html', f'слайд2-{cur_lab}.html'):
-                with open(f'{a.outdir}/{extra}', 'w', encoding='utf-8') as f:
-                    f.write(html)
-                print('✓', f'{a.outdir}/{extra}')
+            with open(f'{a.outdir}/слайд.html', 'w', encoding='utf-8') as f:
+                f.write(html)
+            print('✓', f'{a.outdir}/слайд.html')
         if v == 'd':
             for extra in ('slide.html', f'слайд-{cur_lab}.html'):
                 with open(f'{a.outdir}/{extra}', 'w', encoding='utf-8') as f:
@@ -1191,8 +1191,6 @@ def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
 <td class="{tint(da)}"><b>{fmt_int(r['anom'])}</b>&nbsp;<span class="c-sub {'d-bad' if da > 0 else 'd-good' if da < 0 else 'd-flat'}">({fmt_delta(da)})</span>{rk(otdel, 'anom')}</td>
 <td class="{tint(dneuc, warn=200, bad=800)}"><b>{fmt_int(r['neuc'])}</b>&nbsp;<span class="c-sub {'d-bad' if dneuc > 0 else 'd-good' if dneuc < 0 else 'd-flat'}">({fmt_delta(dneuc)})</span>{rk(otdel, 'neuc')}</td>
 <td>{kpi_html}{rk(otdel, 'kpi')}</td>
-<td class="pct-cell">{f"{r['imeut']*100:.1f}".replace('.', ',')}<span class="c-sub">&nbsp;%</span>{rk(otdel, 'imeut')}</td>
-<td class="pct-cell">{fmt_pct(r['neuc_share'], 2).replace(' %', '')}<span class="c-sub">&nbsp;%</span>{rk(otdel, 'neuc_share')}</td>
 <td><span class="pill2 {pill_cls}">{pill_txt}</span></td>
 </tr>''')
     tot = f'''<tr class="tot">
@@ -1201,13 +1199,11 @@ def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
 <td>{fmt_int(cur['anom'])} <span class="c-sub d-good">({fmt_delta(dl['anom'])})</span></td>
 <td>{fmt_int(cur['neuc'])} <span class="c-sub d-bad">({fmt_delta(dl['neuc'])})</span></td>
 <td class="c-sub">{prev['kpi_sum']:.0f} → {cur['kpi_sum']:.0f}</td>
-<td class="c-sub">{f"{cur['imeut']*100:.1f}".replace('.', ',')} %</td>
-<td class="c-sub">{fmt_pct(cur['neuc_share'], 2)}</td>
 <td></td>
 </tr>'''
     return f'''<table class="dept">
 <thead><tr>
-<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI {prev_lab[:5]}→{cur_lab[:5]}</th><th>Имеют<br>К-адрес, %</th><th>Доля<br>неучт., %</th><th>Статус</th>
+<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th>Аномалии Z (Δ)</th><th>Неучт. товар, шт (Δ)</th><th>KPI {prev_lab[:5]}→{cur_lab[:5]}</th><th>Статус</th>
 </tr></thead>
 <tbody>{''.join(body)}</tbody><tfoot>{tot}</tfoot></table>'''
 
@@ -1267,13 +1263,10 @@ from datetime import date as _date
 
 RANK_METRICS = {
     # ключ: (функция направления, подпись)
-    'imeut':      ('higher', 'Имеют К-адрес, %'),
     'bez_ad':     ('lower',  'Без К-адресов'),
     'anom':       ('lower',  'Аномалии Z'),
     'neuc':       ('lower',  'Неучт. товар, шт'),
-    'neuc_share': ('lower',  'Доля неучт. товаров'),
     'kpi':        ('higher', 'KPI из 5'),
-    'nedost':     ('lower',  'Недост. вместимость'),
 }
 
 def shop_key(region, shop):
@@ -1441,10 +1434,6 @@ def dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
 {rk(otdel, 'neuc')}
 <td>{kpi_html}</td>
 {rk(otdel, 'kpi')}
-<td class="pct-cell">{f"{r['imeut']*100:.1f}".replace('.', ',')}<span class="c-sub">&nbsp;%</span></td>
-{rk(otdel, 'imeut')}
-<td class="pct-cell">{fmt_pct(r['neuc_share'], 2).replace(' %', '')}<span class="c-sub">&nbsp;%</span></td>
-{rk(otdel, 'neuc_share')}
 <td><span class="pill2 {pill_cls}">{pill_txt}</span></td>
 </tr>''')
     tot = f'''<tr class="tot">
@@ -1453,16 +1442,14 @@ def dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
 <td>{fmt_int(cur['anom'])} <span class="c-sub d-good">({fmt_delta(dl['anom'])})</span></td><td class="rkcell">—</td>
 <td>{fmt_int(cur['neuc'])} <span class="c-sub d-bad">({fmt_delta(dl['neuc'])})</span></td><td class="rkcell">—</td>
 <td class="c-sub">{prev['kpi_sum']:.0f} → {cur['kpi_sum']:.0f}</td><td class="rkcell">—</td>
-<td class="c-sub">{f"{cur['imeut']*100:.1f}".replace('.', ',')} %</td><td class="rkcell">—</td>
-<td class="c-sub">{fmt_pct(cur['neuc_share'], 2)}</td><td class="rkcell">—</td>
 <td></td>
 </tr>'''
     colgroup = ('<colgroup>' + ''.join(f'<col style="width:{w}">' for w in
-                ['3.4%', '10.4%', '4.4%', '9.2%', '4.4%', '12.2%', '4.6%', '11.6%', '4.4%', '8.6%', '4.4%', '7.6%', '4.4%', '10.4%'])
+                ['4%', '14.5%', '7%', '12.5%', '7%', '17%', '7%', '19%', '7%', '5%'])
                 + '</colgroup>')
     return f'''<table class="dept2">{colgroup}
 <thead><tr>
-<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th class="rk">РАНГ</th><th>Аномалии Z (Δ)</th><th class="rk">РАНГ</th><th>Неучт. товар, шт (Δ)</th><th class="rk">РАНГ</th><th>KPI {prev_lab[:5]}→{cur_lab[:5]}</th><th class="rk">РАНГ</th><th>Имеют К-адрес, %</th><th class="rk">РАНГ</th><th>Доля неучт., %</th><th class="rk">РАНГ</th><th>Статус</th>
+<th class="l">Отд</th><th>Без К-адресов (Δ)</th><th class="rk">РАНГ</th><th>Аномалии Z (Δ)</th><th class="rk">РАНГ</th><th>Неучт. товар, шт (Δ)</th><th class="rk">РАНГ</th><th>KPI {prev_lab[:5]}→{cur_lab[:5]}</th><th class="rk">РАНГ</th><th>Статус</th>
 </tr></thead>
 <tbody>{''.join(body)}</tbody><tfoot>{tot}</tfoot></table>'''
 
