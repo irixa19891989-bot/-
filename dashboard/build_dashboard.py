@@ -1175,10 +1175,12 @@ body.theme-d{background:#1a1e24;overflow:hidden}
 .panel-x{background:#fff;border:1.5px solid #cfe0b8;border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .panel-x h3{background:#eef6e4;color:#2c5a1e;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;padding:7px 14px;border-bottom:1.5px solid #cfe0b8;display:flex;justify-content:space-between;align-items:center;gap:10px;flex:0 0 auto}
 .panel-x h3 .h3-note{font-size:10px;letter-spacing:.03em;color:#57704a;text-transform:none;font-weight:600}
-table.sum{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-table.sum th{background:#f7fbf0;color:#4a6134;font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:4px 8px;border-bottom:1.5px solid #dbe7ca;text-align:right}
+table.sum{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;border:1.5px solid #b7c9a0}
+table.sum th{background:#f7fbf0;color:#4a6134;font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:4px 8px;text-align:right;border-right:1px solid #d5dfc2}
 table.sum th:first-child{text-align:left}
-table.sum td{padding:4.5px 8px;border-bottom:1px solid #e4ecd4}
+table.sum td{padding:4.5px 8px;border-right:1px solid #d5dfc2}
+table.sum th:last-child,table.sum td:last-child{border-right:none}
+table.sum tr:first-child th{border-top:none}
 table.sum td.n{text-align:right;font-weight:700;font-size:14.5px}
 table.sum td.d{text-align:right;font-weight:800;font-size:13px;white-space:nowrap}
 table.sum tr:nth-child(even) td{background:#fcfef8}
@@ -1186,10 +1188,12 @@ table.sum tr.hi td{background:#eef7e2;font-size:15.5px}
 table.sum tr.hi td.n{font-size:16.5px;color:#1d4a12}
 .d-good{color:#128a3d}.d-bad{color:#c22e1f}.d-flat{color:#66756b;font-weight:600}
 td.d.d-good{background:#e6f7ec!important}td.d.d-bad{background:#fde9e6!important}
-table.dept{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;table-layout:fixed}
+table.dept{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;table-layout:fixed;border:1.5px solid #b7c9a0}
 table.dept th{background:#2c5a1e;color:#fff;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:6px 6px;text-align:center;line-height:1.25}
 table.dept th.l{text-align:left}
-table.dept td{padding:4px 6px;border-bottom:1px solid #e3e9d8;text-align:center;vertical-align:middle}
+table.dept td{padding:4px 6px;border-right:1px solid #c3cfb0;text-align:center;vertical-align:middle}
+table.dept th,table.dept td{border-bottom:none}
+table.dept th:last-child,table.dept td:last-child{border-right:none}
 table.dept td.lft{text-align:left}
 table.dept tr:nth-child(even) td{background:#fbfdf7}
 table.dept .otd{font-weight:900;font-size:15px}
@@ -1478,12 +1482,12 @@ def shop_digits(v):
 # ============================================================
 
 THEME_E = r'''
-table.dept2{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;table-layout:fixed}
-table.dept2 th{background:#2c5a1e;color:#fff;font-size:8.5px;letter-spacing:.04em;text-transform:uppercase;padding:5px 3px;text-align:center;line-height:1.2;border-right:1px solid rgba(255,255,255,.18)}
+table.dept2{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;table-layout:fixed;border:1.5px solid #b7c9a0}
+table.dept2 th{background:#2c5a1e;color:#fff;font-size:8.5px;letter-spacing:.04em;text-transform:uppercase;padding:5px 3px;text-align:center;line-height:1.2;border-right:1px solid rgba(255,255,255,.38)}
 table.dept2 th.rk{background:#1e3d13;font-size:8px;color:#cde6b4}
 table.dept2 th.l{text-align:left}
-table.dept2 td{padding:3px 4px;border-bottom:1px solid #e3e9d8;text-align:center;vertical-align:middle;border-right:1px solid #eef2e4}
-table.dept2 td:last-child{border-right:none}
+table.dept2 td{padding:3px 4px;text-align:center;vertical-align:middle;border-right:1px solid #c3cfb0}
+table.dept2 th:last-child,table.dept2 td:last-child{border-right:none}
 table.dept2 td.lft{text-align:left}
 table.dept2 tr:nth-child(even) td{background:#fbfdf7}
 table.dept2 .otd{font-weight:900;font-size:15px}
