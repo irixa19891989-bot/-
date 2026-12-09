@@ -4,17 +4,21 @@
 Генератор дашборда «Адресная программа / АХ» для магазина 075 Владивосток (Регион 8).
 
 Источники:
-  1) Ежедневный файл АХ («Данные из АХ DD.MM.YYYY ….xlsx») — данные текущего дня.
-  2) «1 адреска. основной дашборд.xlsx» — история; прошлый день берём из ПОСЛЕДНЕГО
-     сырого блока (колонки A..Q), который всегда содержит свежайшие данные.
+  1) Ежедневный файл АХ («Вся страна АХ DD.MM.YYYY.xlsx») — данные текущего дня.
+  2) «Вчера» = САМЫЙ СВЕЖИЙ файл в корне с датой СТРОГО раньше текущей
+     (так пропущенные дни — выходные — обрабатываются сами: динамика всегда к
+     последнему запросу). Если такого файла нет — запасной вариант: последний
+     сырой блок из «1 адреска. основной дашборд.xlsx».
+     Лимиты НТ берутся из последнего блока «1 адреска. основной дашборд.xlsx».
 
 Использование:
-  python3 dashboard/build_dashboard.py "Данные из АХ 08.12.2026 файл….xlsx"
-  python3 dashboard/build_dashboard.py "Данные из АХ 09.12.2026 ….xlsx"   # завтра
+  python3 dashboard/build_dashboard.py                          # файл дня и «вчера» найдутся сами
+  python3 dashboard/build_dashboard.py "Вся страна АХ 10.12.2026.xlsx"
+  python3 dashboard/build_dashboard.py --prev "вся страна АХ 09.12.2026.xlsx"   # указать «вчера» явно
 
-Результат: dashboard/variant-a.html, variant-b.html, variant-c.html, index.html
+Результат: dashboard/слайд.html + датированная копия dashboard/слайд-DD.MM.YYYY.html
 """
-import argparse, json, math, re, sys
+import argparse, json, math, os, re, sys
 from datetime import datetime, date, timedelta
 import openpyxl
 
@@ -121,12 +125,24 @@ def prev_label_from_header(hdr):
         return dates[-1]  # (dd, mm[, yy])
     return None
 
-def parse_daily_date(path):
-    m = re.search(r'(\d{2})\.(\d{2})\.(\d{4})', path)
+def parse_name_date(path):
+    """Достать дату из имени файла: ДД.ММ.ГГГГ / ДД.ММ.ГГ / ДД.ММ (год — текущий). None если нет."""
+    m = re.search(r'(\d{1,2})[.\-/](\d{1,2})(?:[.\-/](\d{2,4}))?', str(path))
     if not m:
-        sys.exit(f'Не удалось распознать дату в имени файла: {path}')
-    d, mm, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
-    return date(y, mm, d)
+        return None
+    d, mm = int(m.group(1)), int(m.group(2))
+    yy = m.group(3)
+    y = datetime.now().year if not yy else (int(yy) + 2000 if len(yy) <= 2 else int(yy))
+    try:
+        return date(y, mm, d)
+    except ValueError:
+        return None
+
+def parse_daily_date(path):
+    d = parse_name_date(path)
+    if d is None:
+        sys.exit(f'Не удалось распознать дату в имени файла: {path} (нужно ДД.ММ[.ГГ[ГГ]], напр. 10.12.2026)')
+    return d
 
 def num(v):
     return float(v) if v is not None else 0.0
@@ -609,11 +625,12 @@ def html_page(title, css_extra, body):
 </body>
 </html>'''
 
-def sources_line(daily_name, gen_ts):
-    return (f'Источник: «{daily_name}» (текущий день) + «1 адреска. основной дашборд.xlsx» (история) · '
+def sources_line(daily_name, gen_ts, prev_src=None):
+    prev_txt = f'«{prev_src}» (динамика)' if prev_src else '«1 адреска. основной дашборд.xlsx» (история)'
+    return (f'Источник: «{daily_name}» (текущий день) + {prev_txt} · '
             f'Магазин 075 Владивосток · Регион 8 · сформировано {gen_ts}')
 
-def render_a(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits):
+def render_a(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits, prev_src=None):
     body = f'''<div class="page">
   <header class="report-head">
     <div>
@@ -658,7 +675,7 @@ def render_a(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limi
   </div>
 
   <footer class="report">
-    <div>{sources_line(daily_name, gen_ts)}<br>Печать: формат A4, альбомная · версия A «Отчёт»</div>
+    <div>{sources_line(daily_name, gen_ts, prev_src)}<br>Печать: формат A4, альбомная · версия A «Отчёт»</div>
     <div class="sign">Составил: ________________<br><br>Согласовал: ________________</div>
   </footer>
 </div>'''
@@ -703,7 +720,7 @@ def alert_chips(dr, cur, limits):
         out.append(f'<span class="{c}"><span class="dot"></span>{text}</span>')
     return '\n'.join(out)
 
-def render_b(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits):
+def render_b(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits, prev_src=None):
     body = f'''<header class="topbar"><div class="topbar-in">
   <div class="brand">
     <div class="logo">АХ</div>
@@ -744,11 +761,11 @@ def render_b(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limi
       {insights_html(ins)}
     </aside>
   </div>
-  <footer class="foot"><span>{sources_line(daily_name, gen_ts)}</span><span>Версия B · Executive</span></footer>
+  <footer class="foot"><span>{sources_line(daily_name, gen_ts, prev_src)}</span><span>Версия B · Executive</span></footer>
 </main>'''
     return html_page(f'АХ · 075 Владивосток · {cur_lab}', THEME_B, body)
 
-def render_c(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits):
+def render_c(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits, prev_src=None):
     crit_ins = [i for i in ins if i[0] in ('crit', 'bad')]
     ok_ins = [i for i in ins if i[0] == 'ok']
     body = f'''<header class="c-head"><div class="c-head-in">
@@ -781,7 +798,7 @@ def render_c(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limi
       </tfoot>
     </table></div>
   </section>
-  <footer class="foot" style="border-color:#1f2c48"><span>{sources_line(daily_name, gen_ts)}</span><span>Версия C · ТВ / тёмная тема</span></footer>
+  <footer class="foot" style="border-color:#1f2c48"><span>{sources_line(daily_name, gen_ts, prev_src)}</span><span>Версия C · ТВ / тёмная тема</span></footer>
 </main>'''
     return html_page(f'АХ · ТВ-панель · {cur_lab}', THEME_C, body)
 
@@ -935,22 +952,46 @@ def parse_previous(main_path, cur_date):
     print(f'Предыдущий день из дашборда: {prev_lab or "?"} (блок строка {h}, {len(rows)} отделов)')
     return rows, prev_lab, limits
 
+def _iter_daily_files():
+    """Все датированные файлы выгрузки в корне репозитория: [(date, имя)]."""
+    import glob
+    prefix = re.compile(r'^(вся\s+страна\s+ах|данные\s+из\s+ах)', re.IGNORECASE)
+    out = []
+    for f in glob.glob('*.xlsx'):
+        if prefix.match(f):
+            d = parse_name_date(f)
+            if d:
+                out.append((d, f))
+    return out
+
 def discover_daily():
     """Найти свежайший файл выгрузки в корне репозитория (по дате в имени)."""
-    import glob
-    best, best_d = None, None
-    for pat in ('Вся страна АХ *.xlsx', 'Данные из АХ *.xlsx'):
-        for f in glob.glob(pat):
-            m = re.search(r'(\d{2})\.(\d{2})\.(\d{4})', f)
-            if not m:
-                continue
-            try:
-                d = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
-            except ValueError:
-                continue
-            if best_d is None or d > best_d:
-                best, best_d = f, d
-    return best
+    files = _iter_daily_files()
+    if not files:
+        return None
+    files.sort(key=lambda t: t[0])
+    return files[-1][1]
+
+def discover_prev_daily(cur_date):
+    """Самая свежая выгрузка со строго более ранней датой — база для динамики (или None)."""
+    files = [(d, f) for d, f in _iter_daily_files() if d < cur_date]
+    if not files:
+        return None
+    files.sort(key=lambda t: t[0])
+    return files[-1][1]
+
+def read_latest_limits(main_path):
+    """Лимиты НТ из ПОСЛЕДНЕГО блока истории (нормативы — берём свежайшие доступные). None при ошибке."""
+    try:
+        wb = openpyxl.load_workbook(main_path, data_only=True)
+        ws = wb['Ежедневно'] if 'Ежедневно' in wb.sheetnames else wb[wb.sheetnames[0]]
+        heads = find_header(ws)
+        if not heads:
+            return None
+        return read_limits(ws, heads[-1])
+    except Exception as e:
+        print(f'⚠ лимиты НТ не прочитаны ({e}) — слайд без лимитов')
+        return None
 
 def find_my_key(shops, my_digits='75'):
     for k in shops:
@@ -964,12 +1005,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('daily', nargs='?', default=None,
                     help='Файл АХ за текущий день (по умолчанию — свежий «Вся страна АХ *.xlsx» / «Данные из АХ *.xlsx» в корне)')
-    ap.add_argument('--main', default=MAIN_XLSX, help='Основной дашборд (история)')
+    ap.add_argument('--main', default=MAIN_XLSX, help='Основной дашборд (история, запасной источник «вчера» и лимитов НТ)')
+    ap.add_argument('--prev', default=None, help='Явный файл-база для динамики (по умолчанию — самый свежий датированный файл до текущего дня)')
     ap.add_argument('--outdir', default='dashboard', help='Куда сохранять html')
     ap.add_argument('--variants', default='e', help='Финальный вариант (e). a,b,c,d — старые, для истории')
     ap.add_argument('--shop', default='75', help='Номер магазина для вывода (по умолчанию 75)')
     ap.add_argument('--date', default=None,
-                    help='Дата данных файла дня, если её нет в имени файла, напр. 09.12.2026')
+                    help='Дата данных файла дня, если её нет в имени файла, напр. 09.12.2026 (ДД.ММ[.ГГ[ГГ]])')
     a = ap.parse_args()
 
     daily = a.daily
@@ -980,10 +1022,9 @@ def main():
         print('Автовыбор файла дня:', daily)
 
     if a.date:
-        m = re.match(r'(\d{2})[.\-/](\d{2})[.\-/](\d{4})', a.date.strip())
-        if not m:
-            sys.exit(f'--date: не понял формат даты: {a.date!r} (нужно ДД.ММ.ГГГГ)')
-        cur_date = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        cur_date = parse_name_date(a.date.strip())
+        if cur_date is None:
+            sys.exit(f'--date: не понял формат даты: {a.date!r} (нужно ДД.ММ.ГГГГ, напр. 10.12.2026)')
     else:
         cur_date = parse_daily_date(daily)
     cur_lab = cur_date.strftime('%d.%m.%Y')
@@ -1001,9 +1042,37 @@ def main():
     if filter_line:
         print('Фильтры выгрузки:', filter_line)
 
-    prev_rows, lab, limits = parse_previous(a.main, cur_date)
-    if lab:
-        prev_lab = lab
+    prev_rows = None
+    prev_src = None
+    limits = None
+    if a.prev:
+        pdate = parse_name_date(a.prev)
+        if pdate is None:
+            sys.exit(f'--prev: не удалось распознать дату в имени файла: {a.prev!r} (нужно ДД.ММ.ГГГГ)')
+        shops_p, _ = parse_all_shops(a.prev)
+        mk = find_my_key(shops_p, a.shop)
+        if mk is None:
+            sys.exit(f'В файле «{a.prev}» не найден магазин {a.shop}')
+        prev_rows, prev_lab, prev_src = shops_p[mk], pdate.strftime('%d.%m.%Y'), os.path.basename(a.prev)
+        limits = read_latest_limits(a.main)
+        print(f'Предыдущий день из указанного файла: {prev_lab} ({a.prev})')
+    else:
+        prev_file = discover_prev_daily(cur_date)
+        if prev_file:
+            pdate = parse_name_date(prev_file)
+            shops_p, _ = parse_all_shops(prev_file)
+            mk = find_my_key(shops_p, a.shop)
+            if mk is not None:
+                prev_rows, prev_lab, prev_src = shops_p[mk], pdate.strftime('%d.%m.%Y'), os.path.basename(prev_file)
+                limits = read_latest_limits(a.main)
+                print(f'Предыдущий день из файла дня-1: {prev_lab} ({prev_file})')
+            else:
+                print(f'⚠ в «{prev_file}» нет магазина {a.shop} — беру историю')
+    if prev_rows is None:
+        prev_rows, lab, limits = parse_previous(a.main, cur_date)
+        if lab:
+            prev_lab = lab
+        prev_src = None
 
     cur, prev = aggregate(cur_rows), aggregate(prev_rows)
     dl = deltas(cur, prev)
@@ -1013,7 +1082,6 @@ def main():
     gen_ts = datetime.now().strftime('%d.%m.%Y %H:%M')
     daily_name = daily.split('/')[-1]
 
-    import os
     os.makedirs(a.outdir, exist_ok=True)
     variants = [v.strip().lower() for v in a.variants.split(',') if v.strip()]
     for v in variants:
@@ -1021,11 +1089,11 @@ def main():
             html = render_d(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits,
                             ranks=ranks, n_stores=n_stores, filter_line=filter_line)
         elif v == 'a':
-            html = render_a(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits)
+            html = render_a(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits, prev_src=prev_src)
         elif v == 'b':
-            html = render_b(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits)
+            html = render_b(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits, prev_src=prev_src)
         elif v == 'c':
-            html = render_c(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits)
+            html = render_c(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits, prev_src=prev_src)
         elif v == 'e':
             html = render_e(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limits,
                             ranks=ranks, n_stores=n_stores, filter_line=filter_line)
@@ -1036,9 +1104,10 @@ def main():
                 f.write(html)
             print('✓', f'{a.outdir}/variant-{v}.html')
         if v == 'e':
-            with open(f'{a.outdir}/слайд.html', 'w', encoding='utf-8') as f:
-                f.write(html)
-            print('✓', f'{a.outdir}/слайд.html')
+            for extra in ('слайд.html', f'слайд-{cur_lab}.html'):
+                with open(f'{a.outdir}/{extra}', 'w', encoding='utf-8') as f:
+                    f.write(html)
+                print('✓', f'{a.outdir}/{extra}')
         if v == 'd':
             for extra in ('slide.html', f'слайд-{cur_lab}.html'):
                 with open(f'{a.outdir}/{extra}', 'w', encoding='utf-8') as f:
@@ -1485,7 +1554,7 @@ def render_e(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limi
   </main>
   <footer class="slide-foot">
     <div class="chips">{''.join(ch)}</div>
-    <div class="foot-meta">{daily_name.split(',')[0]} · {gen_ts}{foot_extra} · 2/2</div>
+    <div class="foot-meta">{daily_name} · Δ к {prev_lab} · сформировано {gen_ts}{foot_extra}</div>
   </footer>
 </div></div>
 <script>
