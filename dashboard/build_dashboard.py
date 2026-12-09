@@ -23,6 +23,40 @@ from datetime import datetime, date, timedelta
 import openpyxl
 
 MAIN_XLSX = '1 адреска. основной дашборд.xlsx'
+# Лимиты НТ по отделам (ЛМ) — запасной вариант, если нет блока истории.
+# Источник скриншота «Предельно допустимое значение НТ, шт»; совпадают с историей после round().
+LM_LIMITS = {1: 2068, 2: 1158, 3: 1334, 4: 3155, 5: 1021, 6: 292, 7: 313, 8: 2047,
+             9: 6093, 10: 4013, 11: 2265, 12: 1313, 13: 841, 14: 342, 15: 424}
+
+# ---------- цветовая раскраска по правилам (ячейки таблицы по отделам) ----------
+def cls_bez_ad(v):
+    v = v or 0
+    return 'cell-good' if v < 20 else ('cell-warn' if v <= 30 else 'cell-crit')
+
+def cls_anom(v):
+    v = v or 0
+    return 'cell-good' if v == 0 else ('cell-warn' if v <= 5 else 'cell-crit')
+
+def cls_neuc(v, lim):
+    if lim is None:
+        return ''
+    return 'cell-good' if (v or 0) <= lim else 'cell-crit'
+
+def cls_kpi(v):
+    if v is None:
+        return ''
+    return 'cell-good' if v >= 5 else ('cell-warn' if v >= 3 else 'cell-crit')
+
+def lm_limit(limits, otdel):
+    lim = None
+    if limits:
+        lim = (limits.get(otdel) or {}).get('limit')
+    if lim is not None:
+        try:
+            return float(lim)
+        except Exception:
+            pass
+    return float(LM_LIMITS[otdel]) if otdel in LM_LIMITS else None
 
 # ---------- пары колонок по именам заголовков (устойчиво к порядку колонок) ----------
 COLS = {
@@ -1214,9 +1248,10 @@ table.dept td{padding:3px 4px}
 '''
 
 def sum_table_html(cur, prev, dl, cur_lab, prev_lab):
-    def row(name, p, c, d_html, hi=False):
+    def row(name, p, c, d_html, hi=False, tone=None):
         cls = ' class="hi"' if hi else ''
-        return f'<tr{cls}><td>{name}</td><td class="n">{p}</td><td class="n">{c}</td><td class="d {d_html[1]}">{d_html[0]}</td></tr>'
+        td_cls = f'n {tone}' if tone else 'n'
+        return f'<tr{cls}><td>{name}</td><td class="n">{p}</td><td class="{td_cls}">{c}</td><td class="d {d_html[1]}">{d_html[0]}</td></tr>'
     rows = [
         row('Артикулов в запасе', fmt_int(prev['zapas']), fmt_int(cur['zapas']), (fmt_delta(dl['zapas']), 'd-flat')),
         row('· должны иметь адрес', fmt_int(prev['dolzhny']), fmt_int(cur['dolzhny']), (fmt_delta(dl['dolzhny']), 'd-flat')),
@@ -1229,19 +1264,13 @@ def sum_table_html(cur, prev, dl, cur_lab, prev_lab):
         row('Неучтённый товар, шт', fmt_int(prev['neuc']), fmt_int(cur['neuc']), (fmt_delta(dl['neuc']), 'd-bad' if dl['neuc'] > 0 else 'd-good'), hi=True),
         row('Доля неучт. товаров', fmt_pct(prev['neuc_share']), fmt_pct(cur['neuc_share']), (fmt_pp(dl['neuc_share']).replace(' п.п.', ''), 'd-bad' if dl['neuc_share'] > 0 else 'd-good')),
         row('KPI всего, баллов (из 75)', fmt_int(prev['kpi_sum']), fmt_int(cur['kpi_sum']), (fmt_delta(dl['kpi_sum']), 'd-good' if dl['kpi_sum'] > 0 else 'd-flat'), hi=True),
-        row('KPI средний (из 5)', f"{prev['kpi_avg']:.2f}".replace('.', ','), f"{cur['kpi_avg']:.2f}".replace('.', ','), (('+' if dl['kpi_avg'] >= 0 else '−') + f"{abs(dl['kpi_avg']):.2f}".replace('.', ','), 'd-good' if dl['kpi_avg'] > 0 else 'd-flat')),
+        row('KPI средний (из 5)', f"{prev['kpi_avg']:.2f}".replace('.', ','), f"{cur['kpi_avg']:.2f}".replace('.', ','), (('+' if dl['kpi_avg'] >= 0 else '−') + f"{abs(dl['kpi_avg']):.2f}".replace('.', ','), 'd-good' if dl['kpi_avg'] > 0 else 'd-flat'), tone=cls_kpi(cur['kpi_avg'])),
     ]
     return f'''<table class="sum">
 <thead><tr><th>Показатель (ИТОГО)</th><th>{prev_lab[:5]}</th><th>{cur_lab[:5]}</th><th>Δ</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table>'''
 
-def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
-    def tint(val, good_when_negative=True, warn=1, bad=5):
-        a = abs(val)
-        if val == 0: return ''
-        bad_side = (val > 0) == good_when_negative
-        if not bad_side: return 'cell-good'
-        return 'cell-bad' if a >= bad else 'cell-warn'
+def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None, limits=None):
     R = ranks or {}
     def rk(dept, metric):
         info = R.get(dept, {}).get(metric)
@@ -1254,12 +1283,13 @@ def dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
         kpi_html = f'<span class="kpi-pair"><span class="kb">{kpi_p:.0f}</span><span class="kb-arrow">→</span><span class="kb cur">{kpi_c:.0f}</span></span>' if kpi_p is not None and kpi_c is not None else '—'
         pill_cls = {'ok': 'p-ok', 'warn': 'p-warn', 'crit': 'p-crit'}[r['status']]
         pill_txt = {'ok': 'норма', 'warn': 'вним.', 'crit': 'крит.'}[r['status']]
+        lim = lm_limit(limits, otdel)
         body.append(f'''<tr class="st-{r['status']}">
 <td class="lft otd">{otdel}</td>
-<td class="{tint(dbez)}"><b>{fmt_int(r['bez_ad'])}</b>&nbsp;<span class="c-sub {'d-bad' if dbez > 0 else 'd-good' if dbez < 0 else 'd-flat'}">({fmt_delta(dbez)})</span>{rk(otdel, 'bez_ad')}</td>
-<td class="{tint(da)}"><b>{fmt_int(r['anom'])}</b>&nbsp;<span class="c-sub {'d-bad' if da > 0 else 'd-good' if da < 0 else 'd-flat'}">({fmt_delta(da)})</span>{rk(otdel, 'anom')}</td>
-<td class="{tint(dneuc, warn=200, bad=800)}"><b>{fmt_int(r['neuc'])}</b>&nbsp;<span class="c-sub {'d-bad' if dneuc > 0 else 'd-good' if dneuc < 0 else 'd-flat'}">({fmt_delta(dneuc)})</span>{rk(otdel, 'neuc')}</td>
-<td>{kpi_html}{rk(otdel, 'kpi')}</td>
+<td class="{cls_bez_ad(r['bez_ad'])}"><b>{fmt_int(r['bez_ad'])}</b>&nbsp;<span class="c-sub {'d-bad' if dbez > 0 else 'd-good' if dbez < 0 else 'd-flat'}">({fmt_delta(dbez)})</span>{rk(otdel, 'bez_ad')}</td>
+<td class="{cls_anom(r['anom'])}"><b>{fmt_int(r['anom'])}</b>&nbsp;<span class="c-sub {'d-bad' if da > 0 else 'd-good' if da < 0 else 'd-flat'}">({fmt_delta(da)})</span>{rk(otdel, 'anom')}</td>
+<td class="{cls_neuc(r['neuc'], lim)}" title="лимит НТ (ЛМ): {fmt_int(round(lim)) if lim else '—'} шт"><b>{fmt_int(r['neuc'])}</b>&nbsp;<span class="c-sub {'d-bad' if dneuc > 0 else 'd-good' if dneuc < 0 else 'd-flat'}">({fmt_delta(dneuc)})</span>{rk(otdel, 'neuc')}</td>
+<td class="{cls_kpi(kpi_c)}">{kpi_html}{rk(otdel, 'kpi')}</td>
 <td><span class="pill2 {pill_cls}">{pill_txt}</span></td>
 </tr>''')
     tot = f'''<tr class="tot">
@@ -1304,7 +1334,8 @@ def render_d(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limi
       <div style="padding:8px 10px 10px;overflow:auto">{sum_table_html(cur, prev, dl, cur_lab, prev_lab)}</div>
     </section>
     <section class="panel-x"><h3>По отделам <span class="h3-note">Δ {prev_lab[:5]}→{cur_lab[:5]} · <span class="h3-ranks">{rank_note}</span></span></h3>
-      <div style="padding:6px 8px 8px;overflow:auto">{dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks)}</div>
+      <div style="padding:6px 8px 8px;overflow:auto">{dept_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks, limits)}</div>
+      <div style="flex:0 0 auto;border-top:1px solid #e3e9d8;background:#fbfdf7;padding:4px 10px;font-size:9.5px;line-height:1.5;color:#4a6134"><b>Цвета:</b> Без К-адресов — <span style="color:#127a37;font-weight:800">зелёный &lt; 20</span> · <span style="color:#8a5a00;font-weight:800">жёлтый 20–30</span> · <span style="color:#a92a1c;font-weight:800">красный &gt; 30</span> &nbsp;|&nbsp; Аномалии Z — <span style="color:#127a37;font-weight:800">зелёный 0</span> · <span style="color:#8a5a00;font-weight:800">жёлтый 1–5</span> · <span style="color:#a92a1c;font-weight:800">красный &gt; 5</span> &nbsp;|&nbsp; Неучт. товар — <span style="color:#127a37;font-weight:800">зелёный ≤ лимита ЛМ</span> · <span style="color:#a92a1c;font-weight:800">красный &gt; лимита</span> (лимит в подсказке) &nbsp;|&nbsp; KPI — <span style="color:#127a37;font-weight:800">зелёный 5</span> · <span style="color:#8a5a00;font-weight:800">жёлтый 3–4</span> · <span style="color:#a92a1c;font-weight:800">красный &lt; 3</span></div>
     </section>
   </main>
   <footer class="slide-foot">
@@ -1466,13 +1497,7 @@ table.dept2 tr.tot td.rkcell{background:#cfe3a8!important;color:#3f4b28;font-wei
 table.dept2 .c-sub{font-size:10.5px}
 '''
 
-def dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
-    def tint(val, good_when_negative=True, warn=1, bad=5):
-        a = abs(val)
-        if val == 0: return ''
-        bad_side = (val > 0) == good_when_negative
-        if not bad_side: return 'cell-good'
-        return 'cell-bad' if a >= bad else 'cell-warn'
+def dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None, limits=None):
     R = ranks or {}
     def rk(dept, metric):
         info = R.get(dept, {}).get(metric)
@@ -1490,18 +1515,21 @@ def dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks=None):
         da, dneuc, dbez = r['d_anom'], r['d_neuc'], r['d_bez_ad']
         kpi_p, kpi_c = r['kpi_prev'], r['kpi']
         otdel = r['отдел']
+        lim = lm_limit(limits, otdel)
+        lim_txt = fmt_int(round(lim)) if lim is not None else '—'
+        neuc_title = f'Лимит НТ (ЛМ) отдела {otdel}: {lim_txt} шт — {"ВЫШЕ лимита" if (r["neuc"] or 0) > lim else "в пределах лимита"}' if lim is not None else ''
         kpi_html = f'<span class="kpi-pair"><span class="kb">{kpi_p:.0f}</span><span class="kb-arrow">→</span><span class="kb cur">{kpi_c:.0f}</span></span>' if kpi_p is not None and kpi_c is not None else '—'
         pill_cls = {'ok': 'p-ok', 'warn': 'p-warn', 'crit': 'p-crit'}[r['status']]
         pill_txt = {'ok': 'норма', 'warn': 'вним.', 'crit': 'крит.'}[r['status']]
         body.append(f'''<tr class="st-{r['status']}">
 <td class="lft otd">{otdel}</td>
-<td class="{tint(dbez)}"><b>{fmt_int(r['bez_ad'])}</b>&nbsp;<span class="c-sub {'d-bad' if dbez > 0 else 'd-good' if dbez < 0 else 'd-flat'}">({fmt_delta(dbez)})</span></td>
+<td class="{cls_bez_ad(r['bez_ad'])}" title="Без К-адресов: &lt; 20 зелёный · 20–30 жёлтый · &gt; 30 красный"><b>{fmt_int(r['bez_ad'])}</b>&nbsp;<span class="c-sub {'d-bad' if dbez > 0 else 'd-good' if dbez < 0 else 'd-flat'}">({fmt_delta(dbez)})</span></td>
 {rk(otdel, 'bez_ad')}
-<td class="{tint(da)}"><b>{fmt_int(r['anom'])}</b>&nbsp;<span class="c-sub {'d-bad' if da > 0 else 'd-good' if da < 0 else 'd-flat'}">({fmt_delta(da)})</span></td>
+<td class="{cls_anom(r['anom'])}" title="Аномалии Z: 0 зелёный · 1–5 жёлтый · &gt; 5 красный"><b>{fmt_int(r['anom'])}</b>&nbsp;<span class="c-sub {'d-bad' if da > 0 else 'd-good' if da < 0 else 'd-flat'}">({fmt_delta(da)})</span></td>
 {rk(otdel, 'anom')}
-<td class="{tint(dneuc, warn=200, bad=800)}"><b>{fmt_int(r['neuc'])}</b>&nbsp;<span class="c-sub {'d-bad' if dneuc > 0 else 'd-good' if dneuc < 0 else 'd-flat'}">({fmt_delta(dneuc)})</span></td>
+<td class="{cls_neuc(r['neuc'], lim)}" title="{neuc_title}"><b>{fmt_int(r['neuc'])}</b>&nbsp;<span class="c-sub {'d-bad' if dneuc > 0 else 'd-good' if dneuc < 0 else 'd-flat'}">({fmt_delta(dneuc)})</span></td>
 {rk(otdel, 'neuc')}
-<td>{kpi_html}</td>
+<td class="{cls_kpi(kpi_c)}" title="KPI: 5 зелёный · 3–4 жёлтый · &lt; 3 красный">{kpi_html}</td>
 {rk(otdel, 'kpi')}
 <td><span class="pill2 {pill_cls}">{pill_txt}</span></td>
 </tr>''')
@@ -1549,7 +1577,8 @@ def render_e(cur, prev, dl, dr, ins, cur_lab, prev_lab, daily_name, gen_ts, limi
       <div style="padding:8px 10px 10px;overflow:auto">{sum_table_html(cur, prev, dl, cur_lab, prev_lab)}</div>
     </section>
     <section class="panel-x"><h3>По отделам <span class="h3-note"><span class="h3-ranks">{rank_note}</span></span></h3>
-      <div style="padding:6px 6px 8px;overflow:auto">{dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks)}</div>
+      <div style="padding:6px 6px 8px;overflow:auto">{dept_rank_table_html(dr, cur, prev, dl, cur_lab, prev_lab, ranks, limits)}</div>
+      <div style="flex:0 0 auto;border-top:1px solid #e3e9d8;background:#fbfdf7;padding:4px 10px;font-size:9.5px;line-height:1.5;color:#4a6134"><b>Цвета:</b> Без К-адресов — <span style="color:#127a37;font-weight:800">зелёный &lt; 20</span> · <span style="color:#8a5a00;font-weight:800">жёлтый 20–30</span> · <span style="color:#a92a1c;font-weight:800">красный &gt; 30</span> &nbsp;|&nbsp; Аномалии Z — <span style="color:#127a37;font-weight:800">зелёный 0</span> · <span style="color:#8a5a00;font-weight:800">жёлтый 1–5</span> · <span style="color:#a92a1c;font-weight:800">красный &gt; 5</span> &nbsp;|&nbsp; Неучт. товар — <span style="color:#127a37;font-weight:800">зелёный ≤ лимита ЛМ</span> · <span style="color:#a92a1c;font-weight:800">красный &gt; лимита</span> (лимит в подсказке) &nbsp;|&nbsp; KPI — <span style="color:#127a37;font-weight:800">зелёный 5</span> · <span style="color:#8a5a00;font-weight:800">жёлтый 3–4</span> · <span style="color:#a92a1c;font-weight:800">красный &lt; 3</span></div>
     </section>
   </main>
   <footer class="slide-foot">
